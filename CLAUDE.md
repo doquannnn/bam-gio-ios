@@ -14,52 +14,105 @@ Deploy trên Netlify. URL production: `benevolent-kangaroo-c47538.netlify.app`
 ## Cấu trúc
 
 ```
-public/                   ← thư mục được deploy, KHÔNG có gì ngoài file chạy thật
-  index.html              ← TOÀN BỘ app: HTML + CSS + JS trong 1 file
-  sw.js                   ← service worker (offline)
-  manifest.webmanifest
-  icon-*.png favicon-32.png
+src/                      ← SỬA Ở ĐÂY, luôn luôn
+  index.html              ← khung trang; 2 mốc /* @inject:styles */ và /* @inject:script */
+  styles.css
+  js/
+    app.js                ← điểm vào, nối store + engine + audio + wake + views
+    engine.js             ← máy trạng thái bộ đếm — thuần, không DOM, đồng hồ tiêm vào
+    schedule.js           ← dựng danh sách pha từ cài đặt — thuần
+    format.js             ← định dạng thời gian — thuần
+    store.js              ← state cài đặt + phát sự kiện
+    prefs.js              ← đọc/ghi localStorage (kho lưu tiêm vào)
+    wake.js               ← giữ màn hình sáng: 2 lớp + watchdog
+    wake-video.js         ← ⚠️ do máy sinh, xem scripts/make-wake-video.mjs
+    audio.js theme.js icons.js dom.js
+    views/                ← chỉ vẽ; không giữ state buổi tập
+public/                   ← ⚠️ THƯ MỤC DEPLOY, index.html DO MÁY SINH RA
+  index.html              ← đừng sửa tay, build sẽ ghi đè
+  sw.js manifest.webmanifest icon-*.png favicon-32.png
 scripts/
-  stamp-sw.mjs            ← đóng dấu version cache, chạy tự động khi deploy
+  build.mjs               ← gộp src/ → public/index.html (bộ gộp module tự viết)
+  dev.mjs                 ← build + theo dõi src/ + phục vụ localhost:8080
+  stamp-sw.mjs            ← đóng dấu version cache vào sw.js
+  make-wake-video.mjs     ← sinh lại video mồi giữ màn hình sáng
   make-icons.py           ← tạo lại bộ icon (cần Pillow)
-netlify.toml              ← publish dir, build command, header cache
+tests/                    ← node --test
+netlify.toml
 ```
 
 ## Ràng buộc cứng — đừng vi phạm
 
-1. **Không thêm dependency runtime.** Không React, không Tailwind, không CDN, không
-   bundler. App phải chạy được khi mở `public/index.html` trên máy trống. Đây là
-   quyết định có chủ đích: app phải hoạt động offline trong phòng gym.
-2. **Không tách `index.html` thành nhiều file.** Một file là cố ý, để giảm số request
-   và giữ mọi thứ trong tầm mắt.
-3. **Không dùng `localStorage` cho state đang chạy của bộ đếm** — chỉ dùng để lưu cài
-   đặt (khoá `bamgio.v1`). Thời gian phải tính từ `Date.now()`, xem mục dưới.
-4. **Không sửa tay `const CACHE` trong `sw.js`.** `scripts/stamp-sw.mjs` tự ghi theo
-   hash nội dung `public/`. Sửa tay là gây lệch.
-5. **Thêm/xoá file trong `public/` thì phải cập nhật mảng `ASSETS` trong `sw.js`.**
+1. **Không thêm dependency runtime.** Không React, không Tailwind, không CDN. File
+   deploy phải tự chứa hoàn toàn: mở `public/index.html` bằng `file://` trên máy
+   trống là chạy được. Đây là quyết định có chủ đích — app phải hoạt động offline
+   trong phòng gym.
+2. **Không thêm dependency build.** `scripts/*.mjs` chỉ dùng thư viện chuẩn của
+   Node. `npm install` không phải cài gì cả, và Netlify cũng vậy.
+3. **`public/index.html` là file do máy sinh ra. Không bao giờ sửa tay.** Sửa trong
+   `src/` rồi `npm run build`. Có test canh việc này (`tests/build.test.mjs`) — nó
+   sẽ đỏ nếu `public/` lệch với `src/`.
+4. **Kết quả build phải là MỘT file duy nhất.** Không tách `public/` thành nhiều
+   file JS/CSS. Module hoá nằm ở `src/`, còn bản deploy thì gộp lại.
+5. **Không dùng `localStorage` cho state đang chạy của bộ đếm** — chỉ dùng để lưu
+   cài đặt (khoá `bamgio.v1`). Thời gian phải tính từ `Date.now()`, xem mục dưới.
+6. **Không sửa tay `const CACHE` trong `sw.js`.** `scripts/stamp-sw.mjs` tự ghi
+   theo hash nội dung `public/`. Sửa tay là gây lệch.
+7. **Thêm/xoá file trong `public/` thì phải cập nhật mảng `ASSETS` trong `sw.js`.**
    `stamp-sw.mjs` sẽ chặn deploy nếu lệch — đó là chủ ý, đừng vô hiệu hoá cái check đó.
-6. **Chuỗi hiển thị viết tiếng Việt**, giọng ngắn gọn như hiện tại ("Tập", "Nghỉ giữa
+8. **Chuỗi hiển thị viết tiếng Việt**, giọng ngắn gọn như hiện tại ("Tập", "Nghỉ giữa
    hiệp", "Cố lên!"). Không đổi sang tiếng Anh.
+
+### Bộ gộp module trong build.mjs
+
+Cố tình bé và ngu. Nó chỉ hiểu đúng tập cú pháp mà `src/` đang dùng:
+
+- `import { a, b as c } from './x.js';` — một dòng, đường dẫn tương đối, đủ đuôi `.js`
+- `export const/let/var/function/class Tên …`
+- `export { a, b };`
+
+Không có `export default`, không namespace import, không re-export, không import
+nhiều dòng. Gặp thứ lạ nó ném lỗi kèm số dòng chứ không đoán bừa. Nếu thật sự cần
+cú pháp mới thì sửa `build.mjs` cho hiểu, đừng kéo bundler bên ngoài về.
+
+Import vòng cũng bị chặn — đồ thị module phải là DAG.
 
 ## Những chỗ dễ vỡ
 
 ### Đếm thời gian
-Bộ đếm **không** cộng dồn từng tick. Nó lưu `S.base` (ms đã tích luỹ) + `S.startTs`
-(mốc `Date.now()` lúc chạy) rồi tính lại `elapsed` mỗi lần vẽ. Nhờ vậy khi màn hình
-tắt hoặc app xuống nền — lúc đó `setInterval` bị hệ điều hành throttle — quay lại vẫn
-đúng giờ. **Đừng đổi sang kiểu `elapsed += 100`.**
+`engine.js` **không** cộng dồn từng tick. Nó lưu `baseMs` (ms đã tích luỹ) +
+`startTs` (mốc `now()` lúc chạy) rồi tính lại elapsed mỗi lần `sync()`. Nhờ vậy khi
+màn hình tắt hoặc app xuống nền — lúc đó `setInterval` bị hệ điều hành throttle —
+quay lại vẫn đúng giờ. **Đừng đổi sang kiểu `elapsed += 100`.**
 
-### Giữ màn hình sáng — 2 lớp, đừng bỏ lớp nào
+Có test canh đúng điều này: *"màn hình tắt / app xuống nền: một lần sync vẫn ra đúng
+giờ"* trong `tests/engine.test.mjs`.
+
+Đồng hồ được tiêm qua `createEngine({ now })` — nhờ vậy test tua thời gian được.
+
+### Giữ màn hình sáng — 2 lớp CHẠY SONG SONG, đừng bỏ lớp nào
 - Lớp A: `navigator.wakeLock.request('screen')` — Safari 16.4+, Chrome 84+, cần HTTPS.
-- Lớp B: thẻ `<video>` 1px muted loop (`TINY_MP4` / `TINY_WEBM` nhúng base64) — đỡ
-  trường hợp lớp A bị chặn, gồm cả bug WebKit ở PWA iOS 16.4–18.3.
+- Lớp B: thẻ `<video>` 1px muted phát ngầm.
 
-Lớp A phải xin lại khi `visibilitychange` và `pageshow`, vì hệ thống thu hồi wake lock
-khi app xuống nền. Nhãn trạng thái ở góc trên phải phản ánh lớp đang hoạt động.
+**Lỗi cũ đã sửa, đừng làm lại:** bản trước xin được lớp A là `return` luôn, nên lớp B
+không bao giờ chạy. Trên PWA iOS wake lock có lúc xin được mà vẫn vô tác dụng, và hệ
+thống lặng lẽ thu hồi sentinel khi app xuống nền — không có gì xin lại ⇒ màn hình tắt
+giữa pha nghỉ 1 phút. Giờ cả hai lớp cùng bật, cộng thêm:
+
+- **Watchdog** mỗi `WATCHDOG_MS` (4s): lớp nào chết thì dựng lại lớp đó.
+- **Lưới tua ngược**: `loop` của thẻ video KHÔNG đáng tin — đo được là clip ngắn phát
+  hết một vòng rồi dừng hẳn (`paused = true`, `currentTime = 0`). Nên sắp hết clip là
+  tua ngược, video không bao giờ chạm `ended`.
+- **Nguồn MP4 dài 1 tiếng** (`make-wake-video.mjs` kéo dài atom thời lượng của clip
+  5 khung hình gốc) để trong một buổi tập nó không phải lặp lần nào.
+- `enable()` phải phát video **đồng bộ**, trước mọi `await` — hết cử chỉ chạm là iOS
+  chặn `play()`.
+
+Nhãn trạng thái ở góc trên phải phản ánh lớp đang hoạt động.
 
 ### Âm thanh trên iOS
 - `AudioContext` phải được tạo/resume **trong** một cử chỉ chạm của người dùng, nếu
-  không iOS chặn. Vì thế `ensureAudio()` được gọi trong `startSession`, `resume`, v.v.
+  không iOS chặn. Vì thế `audio.unlock()` được gọi ở mọi nút phát ra tiếng.
 - `navigator.audioSession.type = 'playback'` để beep vẫn kêu khi iPhone bật công tắc
   Silent. Chỉ Safari hỗ trợ; bọc try/catch, đừng bỏ.
 
@@ -68,17 +121,40 @@ Dùng `env(safe-area-inset-*)` và `100dvh`. `apple-mobile-web-app-status-bar-st
 `black-translucent` nên nội dung tràn lên vùng status bar — padding top bù bằng
 `var(--sat)`. Đổi meta này là vỡ layout.
 
+### Vòng tròn đếm giờ và icon bên trong
+Chỉ `.ring-box > svg.ring-progress` mới được trải kín khung và `rotate(-90deg)`.
+**Đừng viết `.ring-box svg`** — selector con cháu sẽ tóm luôn icon nằm giữa vòng
+(cái cúp lúc hoàn thành), phóng to nó kín khung rồi xoay ngang. Lỗi này đã từng xảy
+ra; `tests/markup.test.mjs` canh không cho tái diễn.
+
 ## Chạy thử tại máy
 
 ```bash
-npm run dev          # http://localhost:8080
+npm run dev          # build + theo dõi src/ + http://localhost:8080
 ```
 
 Service worker cần secure context nên chỉ đăng ký trên `https:` hoặc `localhost`.
 Trên `localhost` là đăng ký được, dùng để test offline.
 
-Đang sửa mà bị cache cũ chặn: DevTools → Application → Service Workers → Unregister,
-hoặc mở tab Private.
+⚠️ Đang sửa mà thấy bản cũ lì lợm thì **gần như chắc chắn là service worker** đang
+trả bản đã cache — nó rất dễ làm mất thì giờ debug oan. Cách xử: DevTools →
+Application → Service Workers → Unregister (nhớ xoá cả Cache Storage), hoặc mở tab
+ẩn danh.
+
+## Chạy test
+
+```bash
+npm test             # build lại rồi chạy toàn bộ test
+```
+
+Dùng `node --test` có sẵn, không cài thêm gì. Nguyên tắc khi thêm test:
+
+- Logic thuần (`schedule`, `format`, `engine`) test trực tiếp, không cần DOM.
+- Thứ chạm vào trình duyệt thì tiêm phụ thuộc vào: `createEngine({ now })`,
+  `createPrefs(storage)`, `createWakeSaver({ video, nav, setIntervalFn, now })`,
+  `createAudio({ win })`. Đồ giả nằm trong `tests/helpers.mjs`.
+- `tests/build.test.mjs` canh kết quả build: không tham chiếu ra mạng, `public/`
+  khớp `src/`, mọi `byId()` đều có id thật trong HTML.
 
 ## Quy trình deploy — ĐỌC KỸ, có tốn tiền
 
@@ -96,24 +172,22 @@ git push origin main   → Netlify build + publish NGAY. TỐN 15 CREDIT.
 Không có nhánh nào an toàn để push. `main` là nhánh duy nhất, và chạm vào nó là tốn
 tiền. 20 lần push là hết quota tháng.
 
-Netlify chạy `node scripts/stamp-sw.mjs` trên máy build của nó, nên máy cá nhân
-không cần cài Node để publish.
+Netlify chạy `npm run build && npm run stamp` trên máy build của nó. Không có
+dependency nào để cài, nên bước này không hỏng vì mạng.
 
 **Quy tắc cho Claude Code — quan trọng nhất file này:**
 - **KHÔNG BAO GIỜ tự chạy `git push`** khi chưa được yêu cầu rõ ràng bằng lời.
   Không có ngoại lệ "sửa nhỏ nên push luôn cho tiện". Mỗi push là 15 credit.
 - Sửa code xong thì **commit vào `main` ở local rồi dừng lại**, báo đã commit và
   chờ. Commit không tốn gì; chỉ push mới tốn.
+- Trước khi commit: chạy `npm test` (đã bao gồm build) rồi `npm run stamp`, và
+  commit luôn `public/index.html` + `public/sw.js` đã cập nhật.
 - Gom nhiều commit rồi push một lần. Người dùng nói "deploy đi" / "push đi" thì mới
   push, và push là publish luôn — không có bước nháp nào chặn ở giữa.
 - Deploy thất bại không tốn credit, nên cứ để `stamp-sw.mjs` chặn khi phát hiện lệch.
 
 Deploy Previews và Branch deploys phải **tắt** trong Netlify UI. Bật lên là mỗi nhánh
 phụ / mỗi PR đều sinh deploy riêng và ăn thêm credit ngoài dự tính.
-
-Muốn xem thử trước khi tốn tiền thì chạy local (`npm run dev`, hoặc
-`python3 -m http.server 8080 -d public` nếu máy chưa có Node). Đường `netlify deploy`
-tạo URL nháp cũng còn dùng được nhưng đòi cài Node + `netlify` CLI.
 
 ## Sau khi deploy, cập nhật trên iPhone
 

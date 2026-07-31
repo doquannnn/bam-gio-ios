@@ -1,9 +1,15 @@
-# Cấu hình Netlify. Không có bundler — app là HTML/CSS/JS thuần trong public/.
-# `command` chỉ đóng dấu version cache vào sw.js, không build gì.
+# Cấu hình Netlify.
+#
+# `command` làm hai việc, đúng thứ tự đó:
+#   1. build   — gộp src/ thành đúng một file public/index.html
+#   2. stamp   — hash nội dung public/ rồi đóng dấu version cache vào sw.js
+# Phải build TRƯỚC rồi mới stamp, nếu không hash sẽ tính trên bản cũ.
+#
+# Không có dependency nào để cài: build script chỉ dùng thư viện chuẩn của Node.
 
 [build]
   publish = "public"
-  command = "node scripts/stamp-sw.mjs"
+  command = "npm run build && npm run stamp"
 
 # ---------------------------------------------------------------------------
 # Header cache. Nguyên tắc: 3 file quyết định "phiên bản" thì không được cache

@@ -4,7 +4,7 @@
    KHÔNG sửa tay dòng CACHE bên dưới. `scripts/stamp-sw.mjs` tự đóng dấu lại
    theo hash nội dung của public/ mỗi lần deploy, nên version luôn khớp code.
    ========================================================================== */
-const CACHE = 'bamgio-4df95cf52f';
+const CACHE = 'bamgio-a81a8f5497';
 
 const ASSETS = [
   './',

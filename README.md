@@ -3,14 +3,50 @@
 PWA bấm giờ tập theo **rep · hiệp · nghỉ**, giữ màn hình luôn sáng, chạy offline,
 đặt icon trên home screen iPhone.
 
-App là HTML/CSS/JS thuần trong một file duy nhất `public/index.html`. Không bundler,
-không dependency runtime.
+Không dependency runtime, không framework. Source chia module ES trong `src/`,
+build gộp lại thành đúng một file `public/index.html` tự chứa.
+
+## Cấu trúc
+
+```
+src/                  ← SỬA Ở ĐÂY
+  index.html          ← khung trang, có 2 mốc @inject
+  styles.css
+  js/
+    app.js            ← điểm vào, nối mọi thứ lại
+    engine.js         ← máy trạng thái bộ đếm (thuần, đồng hồ tiêm vào)
+    schedule.js       ← dựng danh sách pha từ cài đặt (thuần)
+    store.js  prefs.js ← cài đặt người dùng + lưu xuống localStorage
+    wake.js           ← giữ màn hình sáng, 2 lớp + watchdog
+    audio.js          ← tiếng bíp bằng Web Audio
+    format.js  theme.js  icons.js  dom.js
+    views/            ← chỉ vẽ, không giữ state buổi tập
+public/               ← THƯ MỤC DEPLOY, do máy sinh ra, đừng sửa tay
+scripts/
+  build.mjs           ← gộp src/ → public/index.html
+  dev.mjs             ← build + theo dõi + phục vụ localhost:8080
+  stamp-sw.mjs        ← đóng dấu version cache vào sw.js
+  make-wake-video.mjs ← sinh lại video mồi giữ màn hình sáng
+tests/                ← node --test, không cần cài gì
+```
 
 ## Chạy tại máy
 
 ```bash
-npm run dev          # http://localhost:8080
+npm run dev
 ```
+
+Mở http://localhost:8080. Sửa gì trong `src/` là tự build lại, F5 là thấy.
+
+## Chạy test
+
+```bash
+npm test
+```
+
+Build lại rồi chạy toàn bộ test bằng `node --test` (có sẵn trong Node, không cài
+thêm gì). Test phủ: dựng lịch tập, máy trạng thái bộ đếm, lưu cài đặt, âm thanh,
+lớp giữ màn hình sáng, và cả kết quả build.
 
 ## Deploy
 
@@ -26,6 +62,8 @@ Gói Free có 300 credit/tháng ⇒ **tối đa 20 lần push/tháng**. Gom nhi�
 push một lần; đừng push từng sửa lặt vặt.
 
 Muốn xem thử trước khi tốn credit thì chạy local (`npm run dev`) chứ đừng push để thử.
+
+Netlify tự chạy `npm run build && npm run stamp` trên máy build của nó.
 
 ## Cài lên iPhone
 

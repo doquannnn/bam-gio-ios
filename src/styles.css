@@ -1,0 +1,147 @@
+:root{
+  --bg:#0A0C10; --fg:#F4F4F5; --fg2:#E4E4E7;
+  --dim:#71717A; --dim2:#8B8B93; --dim3:#A1A1AA;
+  --card:rgba(255,255,255,0.05); --card-bd:rgba(255,255,255,0.08);
+  --btn:rgba(255,255,255,0.07); --btn-bd:rgba(255,255,255,0.13);
+  --green:#34D399; --amber:#FBBF24; --sky:#38BDF8; --indigo:#818CF8;
+  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);}
+body{
+  color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  min-height:100dvh; overflow-x:hidden;
+  touch-action:manipulation; overscroll-behavior-y:contain;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+input{-webkit-user-select:text; user-select:text;}
+button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -webkit-user-select:none; user-select:none;}
+.tnum{font-variant-numeric:tabular-nums;}
+.hidden{display:none !important;}
+
+#glow{position:fixed; inset:0; pointer-events:none; z-index:0; transition:background .6s ease;}
+.wrap{position:relative; z-index:1; max-width:448px; margin:0 auto; width:100%;}
+
+/* ---------- chung ---------- */
+.card{background:var(--card); border:1px solid var(--card-bd); border-radius:16px;}
+.sec-label{font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:24px 0 8px;}
+.row{display:flex; align-items:center;}
+.between{justify-content:space-between;}
+.center{justify-content:center;}
+.col{display:flex; flex-direction:column;}
+
+.icon-btn{
+  display:flex; align-items:center; justify-content:center; border-radius:999px;
+  background:var(--btn); border:1px solid var(--btn-bd); color:var(--fg2);
+  transition:transform .1s ease; flex-shrink:0;
+}
+.icon-btn:active{transform:scale(.9);}
+.icon-btn[disabled]{opacity:.35;}
+.b42{width:42px;height:42px;} .b44{width:44px;height:44px;} .b56{width:56px;height:56px;}
+
+/* ---------- màn hình cài đặt ---------- */
+#settings{padding:calc(24px + var(--sat)) 16px 210px;}
+.brand-ico{
+  width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  background:var(--green); box-shadow:0 6px 24px rgba(52,211,153,.27); flex-shrink:0;
+}
+.brand-t{font-weight:700; font-size:18px; line-height:1.2;}
+.brand-s{font-size:12px; color:var(--dim); margin-top:2px;}
+
+.field{padding:12px; display:flex; align-items:center; justify-content:space-between; gap:12px;}
+.field + .field{margin-top:12px;}
+.field-l{min-width:0;}
+.field-l b{display:block; font-size:14px; font-weight:600; color:var(--fg2);}
+.field-l span{display:block; font-size:12px; color:var(--dim); margin-top:4px; line-height:1.35;}
+.field-c{display:flex; align-items:center; gap:8px;}
+.num{
+  width:68px; height:44px; font-size:18px; font-weight:700; text-align:center;
+  border-radius:12px; background:rgba(0,0,0,.35); border:1px solid var(--btn-bd);
+  color:#FAFAFA; outline:none; font-variant-numeric:tabular-nums;
+  -webkit-appearance:none; appearance:none;
+}
+
+.switch{width:52px;height:32px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;transition:background .2s ease;flex-shrink:0;}
+.switch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:999px;background:#fff;transition:transform .2s ease;}
+.switch[aria-checked="true"]{background:var(--green);}
+.switch[aria-checked="true"] i{transform:translateX(20px);}
+
+.tl{position:relative; width:100%; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.06);}
+.tl-in{position:absolute; inset:0; display:flex;}
+.tl-mask{position:absolute; top:0; bottom:0; right:0; background:rgba(8,10,14,.82); transition:width .12s linear;}
+.legend{display:flex; flex-wrap:wrap; column-gap:16px; row-gap:4px; margin-top:12px;}
+.legend span{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim3);}
+.legend i{width:8px;height:8px;border-radius:999px;display:inline-block;}
+.note{font-size:12px; color:var(--dim2); line-height:1.6; margin:12px 0 0;}
+
+#footer{
+  position:fixed; left:0; right:0; bottom:0; z-index:2;
+  padding:28px 16px calc(16px + var(--sab));
+  background:linear-gradient(to top,#0A0C10 78%,rgba(10,12,16,0));
+}
+.cta{
+  width:100%; height:58px; border-radius:16px; font-size:18px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  background:var(--green); color:#052E1B; box-shadow:0 10px 36px rgba(52,211,153,.31);
+  transition:transform .1s ease;
+}
+.cta:active{transform:scale(.95);}
+
+/* ---------- màn hình đếm giờ ---------- */
+#timer{display:flex; flex-direction:column; min-height:100dvh; padding:calc(16px + var(--sat)) 20px calc(20px + var(--sab));}
+.pill{
+  display:flex; align-items:center; gap:4px; border-radius:999px; padding:8px 12px 8px 8px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); color:#D4D4D8;
+  font-size:14px; font-weight:500; transition:transform .1s ease;
+}
+.pill:active{transform:scale(.95);}
+.wake-pill{
+  display:flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dim3);
+}
+.wake-pill.on{color:var(--green); border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.1);}
+.wake-pill.off{color:var(--amber); border-color:rgba(251,191,36,.3); background:rgba(251,191,36,.08);}
+
+.ring-box{position:relative; display:flex; align-items:center; justify-content:center;
+  width:min(78vw,320px); height:min(78vw,320px);}
+
+/* CHỈ vòng tròn tiến độ mới được trải kín khung và xoay -90deg.
+   Selector phải nhắm đúng `> svg.ring-progress`: viết `.ring-box svg` là tóm
+   luôn mọi icon nằm giữa vòng (cúp hoàn thành) rồi phóng to và xoay ngang chúng. */
+.ring-box > svg.ring-progress{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg);}
+
+.ring-txt{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 24px; gap:4px;}
+/* Icon trong lòng vòng tròn giữ nguyên kích thước thật, không xoay. */
+.ring-txt svg{display:block; transform:none; position:static; width:auto; height:auto;}
+.ring-badge{display:flex; align-items:center; justify-content:center;}
+.done-title{font-size:24px; font-weight:800; letter-spacing:.08em; margin-top:6px;}
+.done-sub{font-size:14px; color:var(--dim3);}
+
+#phaseLabel{font-size:13px; font-weight:700; letter-spacing:.32em; padding-left:.32em;}
+#phaseSub{font-size:12px; color:var(--dim2);}
+#big{font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:4px 0;}
+#repset{font-size:14px; font-weight:500; color:var(--dim3); font-variant-numeric:tabular-nums;}
+#nextLine{font-size:14px; color:var(--dim);}
+
+.ctrl{display:flex; flex-direction:column; align-items:center; gap:4px;}
+.ctrl span{font-size:12px; color:var(--dim);}
+#mainBtn{
+  width:84px;height:84px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  color:#0A0C10; transition:transform .1s ease;
+}
+#mainBtn:active{transform:scale(.95);}
+.done-btn{
+  flex:1; height:56px; border-radius:16px; font-size:16px; font-weight:700; transition:transform .1s ease;
+}
+.done-btn:active{transform:scale(.95);}
+
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.pop{animation:pop .35s ease;}
+@media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
+
+/* Video 1px giữ màn hình sáng. Không được display:none — iOS sẽ không tính là
+   đang phát và màn hình vẫn ngủ. Phải còn trong layout, chỉ là bé và mờ. */
+#keepVid{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.005;pointer-events:none;z-index:-1;}

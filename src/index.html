@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bấm giờ tập luyện</title>
+
+<!-- ===== PWA / iOS home screen =====
+     black-translucent ⇒ nội dung tràn lên vùng status bar. Padding top được bù
+     bằng var(--sat) trong CSS. Đổi meta này là vỡ layout. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0A0C10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bấm giờ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+
+<style>/* @inject:styles */</style>
+</head>
+<body>
+
+<div id="glow"></div>
+<video id="keepVid" muted playsinline loop preload="auto" disableRemotePlayback tabindex="-1" aria-hidden="true"></video>
+
+<!-- ============ CÀI ĐẶT ============ -->
+<section id="settings" class="wrap">
+  <div class="row between">
+    <div class="row" style="gap:12px">
+      <div class="brand-ico" id="brandIco"></div>
+      <div>
+        <div class="brand-t">Bấm giờ tập luyện</div>
+        <div class="brand-s">Rep · Hiệp · Nghỉ — theo chu kỳ lồng nhau</div>
+      </div>
+    </div>
+    <button class="icon-btn b42" id="muteS" aria-label="Tắt/bật tiếng"></button>
+  </div>
+
+  <div class="sec-label">Số lượng</div>
+  <div id="grpCount"></div>
+
+  <div class="sec-label">Thời gian (giây) — nút +/− nhảy 5s, gõ số để nhập chính xác</div>
+  <div id="grpTime"></div>
+
+  <div class="sec-label">Thiết bị</div>
+  <div class="card field">
+    <div class="field-l">
+      <b>Giữ màn hình luôn sáng</b>
+      <span id="wakeHint">Chặn iPhone/Mac tự tắt màn hình khi đang chạy</span>
+    </div>
+    <div class="switch" id="wakeSw" role="switch" aria-checked="true" tabindex="0"><i></i></div>
+  </div>
+
+  <div class="sec-label">Cấu trúc buổi tập</div>
+  <div class="card" style="padding:16px">
+    <div class="tl" id="tlPreview" style="height:12px"><div class="tl-in"></div></div>
+    <div class="legend">
+      <span><i style="background:var(--amber)"></i>Chuẩn bị</span>
+      <span><i style="background:var(--green)"></i>Tập</span>
+      <span><i style="background:var(--sky)"></i>Nghỉ hiệp</span>
+      <span><i style="background:var(--indigo)"></i>Nghỉ rep</span>
+    </div>
+    <p class="note" id="structNote"></p>
+  </div>
+</section>
+
+<div id="footer">
+  <div class="wrap">
+    <div class="row between" style="align-items:flex-end;margin-bottom:12px">
+      <div>
+        <div style="font-size:12px;color:var(--dim2)">Tổng số hiệp</div>
+        <div class="tnum" style="font-size:20px;font-weight:700" id="totSets"></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:var(--dim2)">Tổng thời gian</div>
+        <div class="tnum" style="font-size:20px;font-weight:700" id="totTime"></div>
+      </div>
+    </div>
+    <button class="cta" id="startBtn"></button>
+  </div>
+</div>
+
+<!-- ============ ĐẾM GIỜ ============ -->
+<section id="timer" class="wrap hidden">
+  <div class="row between">
+    <button class="pill" id="backBtn"></button>
+    <div class="row" style="gap:8px">
+      <div class="wake-pill hidden" id="wakePill"></div>
+      <button class="icon-btn b42" id="muteT" aria-label="Tắt/bật tiếng"></button>
+    </div>
+  </div>
+
+  <div class="col" style="flex:1;align-items:center;justify-content:center;gap:20px;animation:fadeUp .4s ease">
+    <div class="ring-box">
+      <!-- class="ring-progress" là bắt buộc: CSS chỉ xoay/trải kín đúng svg này,
+           nhờ vậy icon cúp bên trong .ring-txt không bị phóng to và xoay ngang. -->
+      <svg class="ring-progress" viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="136" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="12"/>
+        <circle id="ring" cx="150" cy="150" r="136" fill="none" stroke-width="12" stroke-linecap="round"
+                style="transition:stroke-dashoffset .12s linear, stroke .5s ease"/>
+      </svg>
+      <div class="ring-txt" id="ringTxt"></div>
+    </div>
+    <div id="nextLine"></div>
+  </div>
+
+  <div class="col" style="gap:20px">
+    <div>
+      <div class="row between tnum" style="font-size:12px;color:var(--dim2);margin-bottom:8px">
+        <span id="elapsedTxt"></span><span id="remainTxt"></span>
+      </div>
+      <div class="tl" id="tlRun" style="height:10px">
+        <div class="tl-in"></div><div class="tl-mask"></div>
+      </div>
+    </div>
+    <div id="controls"></div>
+  </div>
+</section>
+
+<script>/* @inject:script */</script>
+</body>
+</html>
