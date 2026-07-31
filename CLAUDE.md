@@ -189,6 +189,31 @@ dependency nào để cài, nên bước này không hỏng vì mạng.
 Deploy Previews và Branch deploys phải **tắt** trong Netlify UI. Bật lên là mỗi nhánh
 phụ / mỗi PR đều sinh deploy riêng và ăn thêm credit ngoài dự tính.
 
+### Bẫy: "unrecognized Git contributor" — build bị chặn im lặng
+
+Repo này là **private**, và gói Free chỉ cho build commit của **tài khoản Git đã
+liên kết** với team Netlify. Commit mang identity lạ ⇒ Netlify **chặn build và
+KHÔNG báo status nào về GitHub**: không commit status, không deployments, không
+check-run. Nhìn từ phía git thì y hệt như Netlify chết — rất dễ đi lạc hướng.
+
+Đã dính một lần rồi. Triệu chứng nhận dạng:
+
+- `git push` thành công, commit có trên GitHub
+- `gh api repos/.../commits/main/status` trả `pending` với mảng statuses rỗng
+- production vẫn nội dung cũ sau nhiều phút
+- lý do thật chỉ hiện ở **Netlify → Deploys**, dòng đỏ "Build blocked: This commit
+  is from an unrecognized Git contributor"
+
+Cách xử: Netlify → **Members → Git Contributors** → nối tài khoản GitHub
+(`doquannnn`). Sau đó **Trigger deploy** lại, không cần push lại.
+
+Muốn tránh hẳn thì giữ `git config user.email` khớp email đã verify trên GitHub của
+tài khoản đang liên kết. Kiểm tra nhanh trước khi push từ máy lạ:
+
+```bash
+git log -1 --pretty='%an <%ae>'
+```
+
 ## Sau khi deploy, cập nhật trên iPhone
 
 Version cache đổi ⇒ service worker mới được cài. Mở app **2 lần**: lần đầu tải bản mới
