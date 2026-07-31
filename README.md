@@ -14,21 +14,23 @@ npm run dev          # http://localhost:8080
 
 ## Deploy
 
-```bash
-npm run preview      # URL nháp để kiểm tra — miễn phí
-npm run deploy       # lên production — tốn 15 Netlify credit
-```
-
-Lần đầu cần cài CLI và liên kết với site đang có:
+Netlify theo dõi nhánh `release` của repo GitHub `doquannnn/bam-gio-tap-luyen`.
+Nhánh `main` **không** kích hoạt deploy.
 
 ```bash
-npm i -g netlify-cli
-netlify login
-netlify link         # chọn site benevolent-kangaroo-c47538
+git push origin main             # lưu code — miễn phí, push thoải mái
+git push origin main:release     # publish lên production — tốn 15 Netlify credit
 ```
 
-Gói Free có 300 credit/tháng ⇒ **tối đa 20 lần deploy production/tháng**. Gom thay đổi
-lại rồi deploy một lần.
+Gói Free có 300 credit/tháng ⇒ **tối đa 20 lần publish/tháng**. Gom thay đổi lại rồi
+đẩy `release` một lần.
+
+Đường thủ công qua CLI vẫn dùng được nếu muốn deploy nháp, nhưng cần Node trên máy:
+
+```bash
+npm i -g netlify-cli && netlify login && netlify link
+npm run preview      # URL nháp để kiểm tra
+```
 
 ## Cài lên iPhone
 

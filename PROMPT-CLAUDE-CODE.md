@@ -1,5 +1,10 @@
 # Prompt dán vào Claude Code
 
+> **ĐÃ LỖI THỜI — giữ lại chỉ để tham khảo lịch sử.** File này mô tả cách dựng ban đầu
+> bằng Netlify CLI thủ công và dặn "đừng bật auto-deploy". Repo giờ đã nối continuous
+> deployment với GitHub qua nhánh `release`. Quy trình đúng nằm ở mục "Quy trình
+> deploy" trong `CLAUDE.md` — đọc file đó, đừng làm theo file này.
+
 Chạy `claude` trong `/Users/doquan/Desktop/Personal/Application/bam-gio-tap-luyen`
 rồi dán từng khối dưới đây. Chia làm 3 việc riêng để dễ kiểm soát.
 

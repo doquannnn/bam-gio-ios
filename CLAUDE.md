@@ -86,21 +86,30 @@ Netlify tính theo credit. Gói Free = **300 credit/tháng, hard limit**.
 Mỗi **production deploy = 15 credit** ⇒ chỉ **20 lần/tháng**. Bandwidth và request của
 app này gộp lại dưới 1 credit/tháng nên deploy là khoản duy nhất đáng lo.
 
-```bash
-npm run preview      # netlify deploy      → URL nháp, để kiểm tra
-npm run deploy       # netlify deploy --prod → LÊN THẬT, tốn 15 credit
+Repo nối continuous deployment với GitHub (`doquannnn/bam-gio-tap-luyen`, private),
+nhưng **production branch là `release`, KHÔNG phải `main`**. Đây là điểm mấu chốt:
+
+```
+git push origin main          → KHÔNG deploy, không tốn credit. Push bao nhiêu cũng được.
+git push origin main:release  → Netlify build + publish. TỐN 15 CREDIT.
 ```
 
+Netlify chạy `node scripts/stamp-sw.mjs` trên máy build của nó, nên máy cá nhân
+không cần cài Node để publish.
+
 **Quy tắc cho Claude Code:**
-- **Không bao giờ tự chạy `npm run deploy` / `netlify deploy --prod`** khi chưa được
-  yêu cầu rõ ràng. Sửa code xong thì báo lại và chờ.
-- Cần xem kết quả thật thì dùng `npm run preview` (URL nháp).
-- Gom nhiều thay đổi vào một lần deploy production. Đừng deploy từng sửa nhỏ.
+- **Không bao giờ tự chạy `git push origin main:release`** (hay bất kỳ lệnh nào đẩy
+  vào `release`) khi chưa được yêu cầu rõ ràng. Sửa code xong thì commit vào `main`,
+  báo lại và chờ.
+- Push vào `main` thì tự do — nhánh đó không kích hoạt deploy.
+- Gom nhiều thay đổi vào một lần đẩy `release`. Đừng publish từng sửa nhỏ.
 - Deploy thất bại không tốn credit, nên cứ để `stamp-sw.mjs` chặn khi phát hiện lệch.
 
-Repo **không** nối continuous deployment với Git — cố ý. Nếu nối, mỗi `git push` vào
-`main` sẽ tự tạo một production deploy và đốt 15 credit. Git ở đây chỉ để lưu lịch sử;
-deploy làm thủ công qua CLI để kiểm soát thời điểm tốn credit.
+Deploy Previews và Branch deploys phải **tắt** trong Netlify UI. Bật lên là mỗi nhánh
+phụ / mỗi PR đều sinh deploy riêng và ăn thêm credit ngoài dự tính.
+
+Vẫn còn đường thủ công qua CLI nếu cần (`npm run preview` / `npm run deploy`), nhưng
+cách này đòi Node + `netlify` CLI trên máy. Mặc định dùng đường `release` ở trên.
 
 ## Sau khi deploy, cập nhật trên iPhone
 
