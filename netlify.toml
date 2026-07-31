@@ -1,0 +1,41 @@
+# Cấu hình Netlify. Không có bundler — app là HTML/CSS/JS thuần trong public/.
+# `command` chỉ đóng dấu version cache vào sw.js, không build gì.
+
+[build]
+  publish = "public"
+  command = "node scripts/stamp-sw.mjs"
+
+# ---------------------------------------------------------------------------
+# Header cache. Nguyên tắc: 3 file quyết định "phiên bản" thì không được cache
+# lâu ở tầng CDN/trình duyệt, còn icon thì cache vĩnh viễn cho đỡ tốn bandwidth.
+# ---------------------------------------------------------------------------
+
+# sw.js phải luôn được kiểm tra lại, nếu không iPhone sẽ không bao giờ
+# thấy service worker mới ⇒ không bao giờ nhận bản cập nhật.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# App một trang: mọi đường dẫn lạ đều trả index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
