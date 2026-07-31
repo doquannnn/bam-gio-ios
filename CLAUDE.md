@@ -86,30 +86,34 @@ Netlify tính theo credit. Gói Free = **300 credit/tháng, hard limit**.
 Mỗi **production deploy = 15 credit** ⇒ chỉ **20 lần/tháng**. Bandwidth và request của
 app này gộp lại dưới 1 credit/tháng nên deploy là khoản duy nhất đáng lo.
 
-Repo nối continuous deployment với GitHub (`doquannnn/bam-gio-tap-luyen`, private),
-nhưng **production branch là `release`, KHÔNG phải `main`**. Đây là điểm mấu chốt:
+Repo nối continuous deployment với GitHub (`doquannnn/bam-gio-tap-luyen`, private).
+**Production branch là `main`, auto publishing đang bật.** Hệ quả phải nhớ:
 
 ```
-git push origin main          → KHÔNG deploy, không tốn credit. Push bao nhiêu cũng được.
-git push origin main:release  → Netlify build + publish. TỐN 15 CREDIT.
+git push origin main   → Netlify build + publish NGAY. TỐN 15 CREDIT.
 ```
+
+Không có nhánh nào an toàn để push. `main` là nhánh duy nhất, và chạm vào nó là tốn
+tiền. 20 lần push là hết quota tháng.
 
 Netlify chạy `node scripts/stamp-sw.mjs` trên máy build của nó, nên máy cá nhân
 không cần cài Node để publish.
 
-**Quy tắc cho Claude Code:**
-- **Không bao giờ tự chạy `git push origin main:release`** (hay bất kỳ lệnh nào đẩy
-  vào `release`) khi chưa được yêu cầu rõ ràng. Sửa code xong thì commit vào `main`,
-  báo lại và chờ.
-- Push vào `main` thì tự do — nhánh đó không kích hoạt deploy.
-- Gom nhiều thay đổi vào một lần đẩy `release`. Đừng publish từng sửa nhỏ.
+**Quy tắc cho Claude Code — quan trọng nhất file này:**
+- **KHÔNG BAO GIỜ tự chạy `git push`** khi chưa được yêu cầu rõ ràng bằng lời.
+  Không có ngoại lệ "sửa nhỏ nên push luôn cho tiện". Mỗi push là 15 credit.
+- Sửa code xong thì **commit vào `main` ở local rồi dừng lại**, báo đã commit và
+  chờ. Commit không tốn gì; chỉ push mới tốn.
+- Gom nhiều commit rồi push một lần. Người dùng nói "deploy đi" / "push đi" thì mới
+  push, và push là publish luôn — không có bước nháp nào chặn ở giữa.
 - Deploy thất bại không tốn credit, nên cứ để `stamp-sw.mjs` chặn khi phát hiện lệch.
 
 Deploy Previews và Branch deploys phải **tắt** trong Netlify UI. Bật lên là mỗi nhánh
 phụ / mỗi PR đều sinh deploy riêng và ăn thêm credit ngoài dự tính.
 
-Vẫn còn đường thủ công qua CLI nếu cần (`npm run preview` / `npm run deploy`), nhưng
-cách này đòi Node + `netlify` CLI trên máy. Mặc định dùng đường `release` ở trên.
+Muốn xem thử trước khi tốn tiền thì chạy local (`npm run dev`, hoặc
+`python3 -m http.server 8080 -d public` nếu máy chưa có Node). Đường `netlify deploy`
+tạo URL nháp cũng còn dùng được nhưng đòi cài Node + `netlify` CLI.
 
 ## Sau khi deploy, cập nhật trên iPhone
 
