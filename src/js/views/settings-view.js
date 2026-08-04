@@ -5,6 +5,7 @@ import { byId } from '../dom.js';
 import { ICON } from '../icons.js';
 import { fmt, parseCount } from '../format.js';
 import { LIMITS, buildSchedule, describeStructure, totalSets } from '../schedule.js';
+import { createHoldRepeater } from '../hold.js';
 import { paintTimeline } from './timeline.js';
 
 /** Định nghĩa các ô nhập. `step` là bước nhảy của nút +/−. */
@@ -16,11 +17,6 @@ export const FIELDS = [
   { group: 'grpTime', key: 'restRep', label: 'Nghỉ giữa các rep', hint: 'Sau khi xong hết hiệp của một rep', step: 5 },
   { group: 'grpTime', key: 'prep', label: 'Chuẩn bị trước khi bắt đầu', hint: 'Đếm ngược trước hiệp đầu tiên', step: 5 },
 ];
-
-/** Nhấn giữ nút +/−: chờ lần đầu, rồi tăng tốc dần tới mức nhanh nhất. */
-const HOLD_FIRST_MS = 430;
-const HOLD_FASTEST_MS = 55;
-const HOLD_ACCEL = 0.88;
 
 /**
  * @param {object} deps
@@ -71,35 +67,36 @@ export function createSettingsView(deps) {
     });
   }
 
+  /**
+   * Gắn sự kiện chạm vào bộ lặp trong hold.js. Phần "chỉ một ngón một lúc" nằm
+   * trong hold.js; ở đây chỉ lo chuyện DOM.
+   *
+   * Nhả tay nghe ở WINDOW chứ không riêng ở nút: thả ngón ngoài rìa nút, hay
+   * trình duyệt nuốt mất sự kiện trên nút, thì vẫn phải dừng.
+   */
   function wireHoldButtons(wrap, f) {
     wrap.querySelectorAll('[data-step]').forEach((btn) => {
       const dir = Number(/** @type {HTMLElement} */ (btn).dataset.step);
-      /** @type {any} */
-      let timer = null;
+      const hold = createHoldRepeater({
+        step: () => store.bumpSetting(f.key, dir * f.step),
+      });
 
-      const stop = () => {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
+      const onRelease = (e) => {
+        hold.release(e.pointerId);
+        if (hold.isHeld()) return;
+        window.removeEventListener('pointerup', onRelease);
+        window.removeEventListener('pointercancel', onRelease);
       };
 
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        store.bumpSetting(f.key, dir * f.step);
-        const repeat = (delay) => {
-          timer = setTimeout(() => {
-            store.bumpSetting(f.key, dir * f.step);
-            repeat(Math.max(HOLD_FASTEST_MS, delay * HOLD_ACCEL));
-          }, delay);
-        };
-        repeat(HOLD_FIRST_MS);
+        if (!hold.press(e.pointerId)) return;
+        window.addEventListener('pointerup', onRelease);
+        window.addEventListener('pointercancel', onRelease);
       });
 
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
-        btn.addEventListener(ev, stop)
-      );
+      btn.addEventListener('pointerleave', onRelease);
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     });
   }

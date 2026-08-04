@@ -142,7 +142,9 @@ export function createEngine(options = {}) {
     const resuming = status === STATUS.PAUSED;
     startTs = now();
     status = STATUS.RUNNING;
-    lastCountdownKey = '';
+    // Bắt đầu mới thì xoá khoá bíp. Tiếp tục giữa chừng thì KHÔNG: giây đang
+    // đếm dở đã kêu rồi, xoá khoá là nó kêu thêm lần nữa ⇒ nghe thành 3-2-2-1.
+    if (!resuming) lastCountdownKey = '';
     // Bắt đầu mới thì báo pha đầu tiên; tiếp tục sau khi tạm dừng thì không,
     // vì người dùng đang ở giữa pha đó rồi.
     if (!resuming) {
@@ -155,9 +157,20 @@ export function createEngine(options = {}) {
   /** Tạm dừng, chốt lại thời gian đã trôi. */
   function pause() {
     if (status !== STATUS.RUNNING) return;
-    baseMs = Math.min(rawElapsed(), schedule.totalMs);
+    const raw = rawElapsed();
+    // Bấm dừng đúng khe giữa hai nhịp vẽ, sau khi đã qua vạch đích: coi như xong.
+    if (schedule.totalMs > 0 && raw >= schedule.totalMs) {
+      finish();
+      return;
+    }
+    baseMs = Math.min(raw, schedule.totalMs);
     elapsedMs = baseMs;
     status = STATUS.PAUSED;
+    // Chốt giờ thì phải chốt luôn pha. elapsed vừa nhảy tới mốc đồng hồ thực,
+    // còn phaseIndex vẫn là của nhịp vẽ trước — mà sync() lại từ chối chạy khi
+    // không RUNNING. Không đặt lại ở đây thì màn hình ĐÓNG BĂNG ở pha cũ suốt
+    // lúc tạm dừng: sai nhãn pha, sai màu, sai Rep/Hiệp, số lớn hiện 0.
+    setPhaseIndex(phaseIndexAt(schedule, baseMs), { announce: false });
     emit('change', snapshot());
   }
 

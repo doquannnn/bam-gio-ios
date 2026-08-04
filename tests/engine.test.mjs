@@ -163,6 +163,85 @@ test('resume không bíp lại pha đang dở', () => {
   assert.deepEqual(log.phase, []);
 });
 
+test('tạm dừng rồi chạy tiếp trong 3 giây cuối KHÔNG bíp lại giây đó', () => {
+  // Lỗi cũ: start() xoá khoá chống bíp trùng kể cả khi chỉ là chạy tiếp, nên
+  // đếm ngược nghe thành 3-2-2-1.
+  const { engine, clock, log } = setup(); // một pha 5 giây
+  engine.start();
+  clock.advance(3000);
+  engine.sync(); // còn 2s → bíp "2"
+  assert.deepEqual(log.countdown, [2]);
+
+  engine.pause();
+  engine.start();
+  engine.sync(); // cùng mốc thời gian, vừa chạy tiếp
+
+  assert.deepEqual(log.countdown, [2], 'không được kêu lại tiếng bíp của giây 2');
+});
+
+/* ------------- pause phải chốt luôn PHA, không chỉ chốt giờ -------------- */
+
+test('pause chốt luôn pha: bấm dừng sau khi đã qua ranh giới pha', () => {
+  // Lỗi cũ: pause() cập nhật elapsed nhưng để nguyên phaseIndex của nhịp vẽ
+  // trước. sync() lại từ chối chạy khi không RUNNING, nên màn hình ĐÓNG BĂNG ở
+  // pha cũ suốt lúc tạm dừng: sai nhãn pha, sai Rep/Hiệp, số lớn hiện 0.
+  const { engine, clock } = setup(THREE_PHASES); // work 0–5s | rest 5–10s | work 10–15s
+  engine.start();
+  clock.advance(4900);
+  engine.sync(); // nhịp vẽ cuối cùng, vẫn đang ở pha 0
+
+  clock.advance(150); // 5.05s — đã qua ranh giới, nhịp vẽ kế chưa kịp chạy
+  engine.pause(); // ngón tay bấm "Tạm dừng" đúng khe này
+
+  const s = engine.snapshot();
+  assert.equal(s.phaseIndex, 1, 'phải nhận ra đã sang pha nghỉ');
+  assert.equal(s.phase.type, 'restSet');
+  assert.equal(s.phaseRemainMs, 4950);
+  assert.ok(s.phaseFraction > 0.9, 'vòng tròn phải gần đầy, không phải rỗng');
+});
+
+test('pause chốt pha kể cả khi vòng lặp vẽ bị treo lâu (màn hình tắt)', () => {
+  const { engine, clock } = setup(THREE_PHASES);
+  engine.start();
+  clock.advance(1000);
+  engine.sync();
+
+  clock.advance(11_000); // 12s — màn hình tắt, setInterval bị throttle
+  engine.pause();
+
+  const s = engine.snapshot();
+  assert.equal(s.elapsedMs, 12_000);
+  assert.equal(s.phaseIndex, 2, 'phải nhảy thẳng tới pha đang thực sự diễn ra');
+  assert.equal(s.phaseRemainMs, 3000);
+});
+
+test('pause không bắn sự kiện pha (không kêu chuông lúc bấm dừng)', () => {
+  const { engine, clock, log } = setup(THREE_PHASES);
+  engine.start();
+  clock.advance(1000);
+  engine.sync();
+  log.phase.length = 0;
+
+  clock.advance(11_000);
+  engine.pause();
+
+  assert.deepEqual(log.phase, [], 'đổi pha ngầm lúc tạm dừng thì không được báo');
+});
+
+test('bấm dừng sau khi đã qua vạch đích thì tính là hoàn thành', () => {
+  const { engine, clock, log } = setup(THREE_PHASES); // tổng 15s
+  engine.start();
+  clock.advance(14_900);
+  engine.sync();
+
+  clock.advance(200); // 15.1s — đã hết bài, nhịp vẽ kế chưa chạy
+  engine.pause();
+
+  assert.equal(engine.snapshot().status, STATUS.DONE);
+  assert.equal(engine.snapshot().elapsedMs, 15_000);
+  assert.equal(log.done, 1);
+});
+
 /* -------------------------------- bỏ qua --------------------------------- */
 
 test('skip nhảy tới đầu pha kế tiếp', () => {

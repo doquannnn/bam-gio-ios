@@ -86,6 +86,11 @@ export function createWakeSaver(deps) {
   let loopGuarded = false;
   let lastPlayAt = -Infinity;
   let lastKey = '';
+  /**
+   * Tăng mỗi lần disable(). Lời xin wake lock là bất đồng bộ, nên kết quả có
+   * thể về SAU khi người dùng đã tắt; đối chiếu số đời để vứt bỏ kết quả muộn.
+   */
+  let generation = 0;
 
   function status() {
     return { lock: lockOk, video: videoOk, active: lockOk || videoOk };
@@ -105,9 +110,22 @@ export function createWakeSaver(deps) {
   async function requestLock() {
     if (!nav || !('wakeLock' in nav)) return;
     if (sentinel && !sentinel.released) return;
+    const gen = generation;
     try {
       // @ts-ignore — wakeLock chưa có trong lib dom của mọi phiên bản TS
-      sentinel = await nav.wakeLock.request('screen');
+      const fresh = await nav.wakeLock.request('screen');
+      // Trong lúc chờ, người dùng có thể đã bấm Tạm dừng / buổi tập đã xong,
+      // hoặc một nhịp watchdog khác đã xin được lock rồi. Ôm lấy sentinel này
+      // là RÒ: không còn ai nhả nó, màn hình sáng mãi tới khi đóng tab.
+      if (!want || gen !== generation || (sentinel && !sentinel.released)) {
+        try {
+          fresh.release();
+        } catch {
+          /* nhả không được thì cũng chẳng làm gì hơn được */
+        }
+        return;
+      }
+      sentinel = fresh;
       lockOk = true;
       sentinel.addEventListener('release', () => {
         lockOk = false;
@@ -118,9 +136,13 @@ export function createWakeSaver(deps) {
       notify();
     } catch {
       // Bị Permissions-Policy chặn, pin yếu, hoặc tab đang ẩn. Lớp B gánh.
-      sentinel = null;
-      lockOk = false;
-      notify();
+      // Chỉ hạ cờ khi lời xin này vẫn là lời xin đang có hiệu lực — một lời xin
+      // hỏng về muộn không được phép xoá sentinel mà lời xin khác vừa lấy được.
+      if (gen === generation && !(sentinel && !sentinel.released)) {
+        sentinel = null;
+        lockOk = false;
+        notify();
+      }
     }
   }
 
@@ -192,25 +214,30 @@ export function createWakeSaver(deps) {
     } else {
       lastPlayAt = now();
     }
+    const gen = generation;
     try {
       prepare();
       video.muted = true;
       video.loop = true;
       const p = video.play();
+      // `paused` chuyển false NGAY trong play(); promise chỉ resolve khi khung
+      // hình đầu đã chạy. Bám theo `paused` để nhãn không nháy "Không giữ được"
+      // một nhịp ở đầu mỗi buổi tập — cùng cách mà watchdog vẫn đang đo.
+      videoOk = !video.paused;
+      notify();
       if (p && typeof p.then === 'function') {
         p.then(
           () => {
+            if (!want || gen !== generation) return;
             videoOk = true;
             notify();
           },
           () => {
+            if (!want || gen !== generation) return;
             videoOk = false;
             notify();
           }
         );
-      } else {
-        videoOk = true;
-        notify();
       }
     } catch {
       videoOk = false;
@@ -273,6 +300,8 @@ export function createWakeSaver(deps) {
   /** Tắt cả hai lớp và dừng watchdog. */
   function disable() {
     want = false;
+    // Sang đời mới: mọi lời xin lock / lời play() đang bay sẽ tự huỷ khi về.
+    generation += 1;
     stopWatchdog();
     releaseLock();
     stopVideo();

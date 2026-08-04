@@ -360,6 +360,67 @@ test('disable khi chưa từng bật cũng không vỡ', () => {
   assert.equal(wake.status().active, false);
 });
 
+test('tắt ngay sau khi bật: lời xin lock về muộn KHÔNG được rò', async () => {
+  // Lỗi cũ: requestLock() có await, nên nếu người dùng bấm Tạm dừng (hoặc buổi
+  // tập kết thúc) trước lúc promise resolve thì sentinel vẫn được ôm vào sau đó
+  // — không còn ai nhả, watchdog cũng đã tắt ⇒ màn hình iPhone không bao giờ
+  // ngủ lại cho tới khi đóng tab.
+  const { wake, nav, video } = setup();
+
+  wake.enable();
+  wake.disable(); // bấm dừng ngay, lock còn đang bay
+  await flush();
+
+  const conGiu = nav.sentinels.filter((s) => !s.released);
+  assert.equal(conGiu.length, 0, `còn ${conGiu.length} sentinel chưa nhả`);
+  assert.equal(wake.status().lock, false, 'nhãn không được báo đang giữ được');
+  assert.equal(wake.status().active, false);
+  assert.equal(video.paused, true);
+  assert.equal(wake.isWanted(), false);
+});
+
+test('tắt rồi bật lại ngay: chỉ giữ đúng một lock, và là lock mới', async () => {
+  const { wake, nav } = setup();
+
+  wake.enable();
+  wake.disable();
+  wake.enable(); // đổi ý, bật lại trước khi lời xin đầu về
+  await flush();
+
+  const conGiu = nav.sentinels.filter((s) => !s.released);
+  assert.equal(conGiu.length, 1, 'phải đúng một lock còn hiệu lực');
+  assert.equal(wake.status().lock, true);
+});
+
+test('watchdog xin chồng lúc lock đang treo thì lock thừa tự nhả', async () => {
+  const { wake, nav, timers } = setup();
+
+  wake.enable();
+  timers.beat(); // nhịp watchdog rơi vào lúc lời xin đầu chưa về
+  timers.beat();
+  await flush();
+
+  const conGiu = nav.sentinels.filter((s) => !s.released);
+  assert.equal(conGiu.length, 1, 'chỉ được giữ một lock, phần thừa phải nhả ra');
+  assert.equal(wake.status().lock, true);
+});
+
+test('nhãn không nháy "Không giữ được" ở nhịp đầu tiên', async () => {
+  // play() đặt paused = false NGAY trong lời gọi; promise chỉ resolve sau đó.
+  // Trước đây phải chờ promise mới dám báo, nên đầu mỗi buổi tập nhãn hiện
+  // "Không giữ được" màu hổ phách một nhịp rồi mới đổi — nhìn như hỏng.
+  const { wake, changes } = setup();
+
+  wake.enable(); // chưa flush: vẫn trong cùng một lượt chạy đồng bộ
+
+  assert.equal(wake.status().video, true, 'video đã chạy thì phải báo ngay');
+  assert.equal(wake.status().active, true);
+  assert.ok(
+    changes.every((s) => s.active),
+    'không được có lần báo nào nói "không giữ được" ở đầu buổi tập'
+  );
+});
+
 /* ------------------------ quay lại app từ nền ---------------------------- */
 
 test('reacquire không làm gì nếu người dùng đã tắt giữ sáng', async () => {

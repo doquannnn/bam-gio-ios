@@ -860,7 +860,9 @@ function createEngine(options = {}) {
     const resuming = status === STATUS.PAUSED;
     startTs = now();
     status = STATUS.RUNNING;
-    lastCountdownKey = '';
+    // Bắt đầu mới thì xoá khoá bíp. Tiếp tục giữa chừng thì KHÔNG: giây đang
+    // đếm dở đã kêu rồi, xoá khoá là nó kêu thêm lần nữa ⇒ nghe thành 3-2-2-1.
+    if (!resuming) lastCountdownKey = '';
     // Bắt đầu mới thì báo pha đầu tiên; tiếp tục sau khi tạm dừng thì không,
     // vì người dùng đang ở giữa pha đó rồi.
     if (!resuming) {
@@ -873,9 +875,20 @@ function createEngine(options = {}) {
   /** Tạm dừng, chốt lại thời gian đã trôi. */
   function pause() {
     if (status !== STATUS.RUNNING) return;
-    baseMs = Math.min(rawElapsed(), schedule.totalMs);
+    const raw = rawElapsed();
+    // Bấm dừng đúng khe giữa hai nhịp vẽ, sau khi đã qua vạch đích: coi như xong.
+    if (schedule.totalMs > 0 && raw >= schedule.totalMs) {
+      finish();
+      return;
+    }
+    baseMs = Math.min(raw, schedule.totalMs);
     elapsedMs = baseMs;
     status = STATUS.PAUSED;
+    // Chốt giờ thì phải chốt luôn pha. elapsed vừa nhảy tới mốc đồng hồ thực,
+    // còn phaseIndex vẫn là của nhịp vẽ trước — mà sync() lại từ chối chạy khi
+    // không RUNNING. Không đặt lại ở đây thì màn hình ĐÓNG BĂNG ở pha cũ suốt
+    // lúc tạm dừng: sai nhãn pha, sai màu, sai Rep/Hiệp, số lớn hiện 0.
+    setPhaseIndex(phaseIndexAt(schedule, baseMs), { announce: false });
     emit('change', snapshot());
   }
 
@@ -1067,6 +1080,92 @@ function parseCount(raw) {
 
 
 Object.assign(__exports, { clamp: clamp, fmt: fmt, fmtRemainMs: fmtRemainMs, fmtElapsedMs: fmtElapsedMs, parseCount: parseCount });
+});
+
+__def("js/hold.js", function (__exports, __require) {
+// @ts-check
+/**
+ * Nhấn giữ nút +/− để tăng/giảm liên tục: chờ một nhịp đầu rồi tăng tốc dần
+ * tới mức nhanh nhất.
+ *
+ * Tách khỏi DOM để test được — bộ hẹn giờ tiêm vào, còn phần gắn sự kiện
+ * chuột/cảm ứng nằm ở views/settings-view.js.
+ *
+ * RÀNG BUỘC CHÍNH: CHỈ NHẬN MỘT NGÓN MỘT LÚC.
+ * Bản trước giữ đúng một biến timer cho mỗi nút và không hề kiểm tra xem nút đã
+ * bị giữ hay chưa. Chạm thêm ngón thứ hai (multi-touch, hay cạnh ngón cái quệt
+ * vào) là ghi đè handle: chuỗi hẹn giờ cũ thành mồ côi, không ai clear nổi nữa
+ * và chạy MÃI MÃI ở nhịp nhanh nhất — nhả cả hai tay rồi con số vẫn tự phi lên
+ * tới biên, chỉ tải lại trang mới dứt. Đã đo được trên máy thật.
+ */
+
+/** Chờ bao lâu trước lần lặp đầu tiên. */
+const HOLD_FIRST_MS = 430;
+/** Nhịp nhanh nhất khi đã tăng tốc hết cỡ. */
+const HOLD_FASTEST_MS = 55;
+/** Mỗi lần lặp thì nhịp co lại còn bấy nhiêu phần. */
+const HOLD_ACCEL = 0.88;
+
+/**
+ * @param {object} deps
+ * @param {() => void} deps.step                    một bước tăng/giảm
+ * @param {(fn: Function, ms: number) => any} [deps.setTimeoutFn]
+ * @param {(id: any) => void} [deps.clearTimeoutFn]
+ */
+function createHoldRepeater(deps) {
+  const step = deps.step;
+  const setTimeoutFn = deps.setTimeoutFn || ((fn, ms) => setTimeout(fn, ms));
+  const clearTimeoutFn = deps.clearTimeoutFn || ((id) => clearTimeout(id));
+
+  /** @type {any} */
+  let timer = null;
+  /** pointerId của ngón đang giữ; null nghĩa là nút đang rảnh. */
+  let heldBy = null;
+
+  function schedule(delay) {
+    timer = setTimeoutFn(() => {
+      step();
+      schedule(Math.max(HOLD_FASTEST_MS, delay * HOLD_ACCEL));
+    }, delay);
+  }
+
+  /**
+   * Bắt đầu giữ. Trả false nếu nút đã bị một ngón khác giữ rồi — lúc đó KHÔNG
+   * bước và cũng không hẹn giờ, để không bao giờ tồn tại hai chuỗi cùng lúc.
+   * @param {any} pointerId
+   * @returns {boolean}
+   */
+  function press(pointerId) {
+    if (heldBy !== null) return false;
+    heldBy = pointerId;
+    step();
+    schedule(HOLD_FIRST_MS);
+    return true;
+  }
+
+  /**
+   * Nhả tay. Sự kiện của ngón khác không được phép cắt ngang ngón đang giữ.
+   * @param {any} pointerId
+   */
+  function release(pointerId) {
+    if (heldBy === null || pointerId !== heldBy) return;
+    stop();
+  }
+
+  /** Dừng vô điều kiện. */
+  function stop() {
+    heldBy = null;
+    if (timer !== null) {
+      clearTimeoutFn(timer);
+      timer = null;
+    }
+  }
+
+  return { press, release, stop, isHeld: () => heldBy !== null };
+}
+
+
+Object.assign(__exports, { HOLD_FIRST_MS: HOLD_FIRST_MS, HOLD_FASTEST_MS: HOLD_FASTEST_MS, HOLD_ACCEL: HOLD_ACCEL, createHoldRepeater: createHoldRepeater });
 });
 
 __def("js/icons.js", function (__exports, __require) {
@@ -1568,8 +1667,31 @@ function describeNext(phase) {
   return NEXT_LABEL[phase.type] || '';
 }
 
+/**
+ * Dòng "Rep x/y · Hiệp a/b" dưới số lớn — luôn là hiệp người tập ĐANG làm hoặc
+ * SẮP làm.
+ *
+ * Trong mô hình lịch tập, pha nghỉ mang số hiệp của hiệp VỪA XONG còn pha chuẩn
+ * bị mang số hiệp SẮP TỚI: cùng chuỗi "Hiệp 1/4" mà hai nghĩa ngược nhau. Trên
+ * màn hình thì phải nhất quán — nếu không, lúc nghỉ giữa hiệp 1 và hiệp 2 sẽ
+ * hiện "Hiệp 1/4" trong khi dòng ngay dưới ghi "Tiếp theo: Tập · Hiệp 2".
+ *
+ * Sau mỗi pha nghỉ/chuẩn bị luôn có một pha tập (lịch tập kết thúc bằng pha
+ * tập), nên `nextPhase` chính là chỗ lấy số đúng.
+ *
+ * @param {{type:string, rep:number, set:number}|null} phase
+ * @param {{type:string, rep:number, set:number}|null} nextPhase
+ * @param {{reps:number, sets:number}|null} cfg
+ * @returns {string}
+ */
+function describeRepSet(phase, nextPhase, cfg) {
+  if (!phase || !cfg) return '';
+  const p = phase.type === PHASE.WORK ? phase : nextPhase || phase;
+  return `Rep ${p.rep}/${cfg.reps} · Hiệp ${p.set}/${cfg.sets}`;
+}
 
-Object.assign(__exports, { THEME: THEME, NEXT_LABEL: NEXT_LABEL, themeOf: themeOf, describeNext: describeNext });
+
+Object.assign(__exports, { THEME: THEME, NEXT_LABEL: NEXT_LABEL, themeOf: themeOf, describeNext: describeNext, describeRepSet: describeRepSet });
 });
 
 __def("js/views/settings-view.js", function (__exports, __require) {
@@ -1580,6 +1702,7 @@ const { byId } = __require("js/dom.js");
 const { ICON } = __require("js/icons.js");
 const { fmt, parseCount } = __require("js/format.js");
 const { LIMITS, buildSchedule, describeStructure, totalSets } = __require("js/schedule.js");
+const { createHoldRepeater } = __require("js/hold.js");
 const { paintTimeline } = __require("js/views/timeline.js");
 
 /** Định nghĩa các ô nhập. `step` là bước nhảy của nút +/−. */
@@ -1591,11 +1714,6 @@ const FIELDS = [
   { group: 'grpTime', key: 'restRep', label: 'Nghỉ giữa các rep', hint: 'Sau khi xong hết hiệp của một rep', step: 5 },
   { group: 'grpTime', key: 'prep', label: 'Chuẩn bị trước khi bắt đầu', hint: 'Đếm ngược trước hiệp đầu tiên', step: 5 },
 ];
-
-/** Nhấn giữ nút +/−: chờ lần đầu, rồi tăng tốc dần tới mức nhanh nhất. */
-const HOLD_FIRST_MS = 430;
-const HOLD_FASTEST_MS = 55;
-const HOLD_ACCEL = 0.88;
 
 /**
  * @param {object} deps
@@ -1646,35 +1764,36 @@ function createSettingsView(deps) {
     });
   }
 
+  /**
+   * Gắn sự kiện chạm vào bộ lặp trong hold.js. Phần "chỉ một ngón một lúc" nằm
+   * trong hold.js; ở đây chỉ lo chuyện DOM.
+   *
+   * Nhả tay nghe ở WINDOW chứ không riêng ở nút: thả ngón ngoài rìa nút, hay
+   * trình duyệt nuốt mất sự kiện trên nút, thì vẫn phải dừng.
+   */
   function wireHoldButtons(wrap, f) {
     wrap.querySelectorAll('[data-step]').forEach((btn) => {
       const dir = Number(/** @type {HTMLElement} */ (btn).dataset.step);
-      /** @type {any} */
-      let timer = null;
+      const hold = createHoldRepeater({
+        step: () => store.bumpSetting(f.key, dir * f.step),
+      });
 
-      const stop = () => {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
+      const onRelease = (e) => {
+        hold.release(e.pointerId);
+        if (hold.isHeld()) return;
+        window.removeEventListener('pointerup', onRelease);
+        window.removeEventListener('pointercancel', onRelease);
       };
 
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        store.bumpSetting(f.key, dir * f.step);
-        const repeat = (delay) => {
-          timer = setTimeout(() => {
-            store.bumpSetting(f.key, dir * f.step);
-            repeat(Math.max(HOLD_FASTEST_MS, delay * HOLD_ACCEL));
-          }, delay);
-        };
-        repeat(HOLD_FIRST_MS);
+        if (!hold.press(e.pointerId)) return;
+        window.addEventListener('pointerup', onRelease);
+        window.addEventListener('pointercancel', onRelease);
       });
 
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
-        btn.addEventListener(ev, stop)
-      );
+      btn.addEventListener('pointerleave', onRelease);
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     });
   }
@@ -1794,8 +1913,9 @@ const { byId, setText, show } = __require("js/dom.js");
 const { ICON } = __require("js/icons.js");
 const { fmtElapsedMs, fmtRemainMs, fmt } = __require("js/format.js");
 const { STATUS } = __require("js/engine.js");
-const { THEME, themeOf, describeNext } = __require("js/theme.js");
+const { THEME, themeOf, describeNext, describeRepSet } = __require("js/theme.js");
 const { totalSets } = __require("js/schedule.js");
+const { paintTimeline } = __require("js/views/timeline.js");
 
 /** Bán kính vòng tròn trong SVG (khớp với thuộc tính r trong index.html). */
 const RING_RADIUS = 136;
@@ -1821,10 +1941,15 @@ function createTimerView(deps) {
 
   let lastControlsKey = '';
   let lastPopKey = '';
+  let lastThemeColor = '';
+  /** Lịch tập đã vẽ lên thanh timeline — so bằng tham chiếu, rẻ như so con trỏ. */
+  let paintedSchedule = null;
 
   function mount() {
     byId('backBtn').innerHTML = ICON.chevronLeft(18) + '<span>Cài đặt</span>';
     byId('backBtn').onclick = actions.onBack;
+    // Chu vi vòng tròn là hằng số — đặt một lần, đừng ghi lại 10 lần/giây.
+    byId('ring').setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
   }
 
   /** Dựng lại cụm nút. Chỉ gọi khi trạng thái đổi, không gọi mỗi tick. */
@@ -1884,8 +2009,14 @@ function createTimerView(deps) {
     if (!btn) return;
     btn.style.background = theme.color;
     btn.style.boxShadow = `0 10px 36px ${theme.color}55`;
+    // Chỉ dựng lại icon khi nó thật sự đổi. Trước đây gán innerHTML mỗi tick,
+    // tức là phân tích lại SVG 10 lần/giây suốt cả buổi tập — đốt pin vô ích.
+    // Dấu vết nằm trên chính thẻ nút, nên renderControls dựng nút mới là tự vẽ lại.
+    const want = snap.status === STATUS.RUNNING ? 'pause' : 'play';
+    if (btn.dataset.icon === want) return;
+    btn.dataset.icon = want;
     btn.innerHTML =
-      snap.status === STATUS.RUNNING
+      want === 'pause'
         ? ICON.pause(34)
         : // Tam giác play lệch tâm về trái, đẩy ra 4px cho cân trong hình tròn.
           `<span style="margin-left:4px;display:flex">${ICON.play(34)}</span>`;
@@ -1938,12 +2069,7 @@ function createTimerView(deps) {
       }
     }
 
-    const cfg = snap.cfg;
-    const phase = snap.phase;
-    setText(
-      byId('repset'),
-      cfg && phase ? `Rep ${phase.rep}/${cfg.reps} · Hiệp ${phase.set}/${cfg.sets}` : ''
-    );
+    setText(byId('repset'), describeRepSet(snap.phase, snap.nextPhase, snap.cfg));
   }
 
   /** Vẽ lại toàn bộ màn hình từ snapshot. Gọi mỗi tick. */
@@ -1952,14 +2078,20 @@ function createTimerView(deps) {
     const theme = snap.status === STATUS.DONE ? THEME.done : themeOf(snap.phase);
 
     const ring = byId('ring');
-    ring.setAttribute('stroke', theme.color);
-    ring.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
     ring.setAttribute(
       'stroke-dashoffset',
       String(RING_CIRCUMFERENCE * (1 - (snap.status === STATUS.DONE ? 1 : snap.phaseFraction)))
     );
-    ring.style.filter = `drop-shadow(0 0 12px ${theme.color}66)`;
+    // Màu chỉ đổi khi sang pha khác — đừng ghi lại mỗi tick.
+    if (theme.color !== lastThemeColor) {
+      lastThemeColor = theme.color;
+      ring.setAttribute('stroke', theme.color);
+      ring.style.filter = `drop-shadow(0 0 12px ${theme.color}66)`;
+      byId('glow').style.background =
+        `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
+    }
 
+    renderRunTimeline();
     renderRingText(snap, theme);
 
     const nextLine = byId('nextLine');
@@ -1975,11 +2107,20 @@ function createTimerView(deps) {
     setText(byId('remainTxt'), 'Còn lại ' + fmtRemainMs(snap.totalRemainMs));
     byId('tlRun').querySelector('.tl-mask').style.width = (1 - snap.totalFraction) * 100 + '%';
 
-    byId('glow').style.background =
-      `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
-
     renderControls(snap);
     renderMainButton(snap, theme);
+  }
+
+  /**
+   * Tô các khúc màu cho thanh timeline của màn hình chạy — cùng bảng màu với
+   * bản xem trước ở màn cài đặt. Chỉ vẽ khi lịch tập đổi (so tham chiếu), vì
+   * paintTimeline phải dựng chữ ký từ toàn bộ danh sách pha.
+   */
+  function renderRunTimeline() {
+    const schedule = engine.getSchedule();
+    if (schedule === paintedSchedule) return;
+    paintedSchedule = schedule;
+    paintTimeline(byId('tlRun'), schedule.phases);
   }
 
   /** Vẽ nhãn trạng thái giữ màn hình sáng ở góc trên phải. */
@@ -1998,6 +2139,8 @@ function createTimerView(deps) {
     byId('ringTxt').dataset.mode = '';
     lastControlsKey = '';
     lastPopKey = '';
+    // Màn hình cài đặt cũng ghi đè #glow, nên quên màu cũ đi để lần vẽ tới đặt lại.
+    lastThemeColor = '';
   }
 
   return { mount, render, renderWakeBadge, invalidate };
@@ -2136,6 +2279,11 @@ function createWakeSaver(deps) {
   let loopGuarded = false;
   let lastPlayAt = -Infinity;
   let lastKey = '';
+  /**
+   * Tăng mỗi lần disable(). Lời xin wake lock là bất đồng bộ, nên kết quả có
+   * thể về SAU khi người dùng đã tắt; đối chiếu số đời để vứt bỏ kết quả muộn.
+   */
+  let generation = 0;
 
   function status() {
     return { lock: lockOk, video: videoOk, active: lockOk || videoOk };
@@ -2155,9 +2303,22 @@ function createWakeSaver(deps) {
   async function requestLock() {
     if (!nav || !('wakeLock' in nav)) return;
     if (sentinel && !sentinel.released) return;
+    const gen = generation;
     try {
       // @ts-ignore — wakeLock chưa có trong lib dom của mọi phiên bản TS
-      sentinel = await nav.wakeLock.request('screen');
+      const fresh = await nav.wakeLock.request('screen');
+      // Trong lúc chờ, người dùng có thể đã bấm Tạm dừng / buổi tập đã xong,
+      // hoặc một nhịp watchdog khác đã xin được lock rồi. Ôm lấy sentinel này
+      // là RÒ: không còn ai nhả nó, màn hình sáng mãi tới khi đóng tab.
+      if (!want || gen !== generation || (sentinel && !sentinel.released)) {
+        try {
+          fresh.release();
+        } catch {
+          /* nhả không được thì cũng chẳng làm gì hơn được */
+        }
+        return;
+      }
+      sentinel = fresh;
       lockOk = true;
       sentinel.addEventListener('release', () => {
         lockOk = false;
@@ -2168,9 +2329,13 @@ function createWakeSaver(deps) {
       notify();
     } catch {
       // Bị Permissions-Policy chặn, pin yếu, hoặc tab đang ẩn. Lớp B gánh.
-      sentinel = null;
-      lockOk = false;
-      notify();
+      // Chỉ hạ cờ khi lời xin này vẫn là lời xin đang có hiệu lực — một lời xin
+      // hỏng về muộn không được phép xoá sentinel mà lời xin khác vừa lấy được.
+      if (gen === generation && !(sentinel && !sentinel.released)) {
+        sentinel = null;
+        lockOk = false;
+        notify();
+      }
     }
   }
 
@@ -2242,25 +2407,30 @@ function createWakeSaver(deps) {
     } else {
       lastPlayAt = now();
     }
+    const gen = generation;
     try {
       prepare();
       video.muted = true;
       video.loop = true;
       const p = video.play();
+      // `paused` chuyển false NGAY trong play(); promise chỉ resolve khi khung
+      // hình đầu đã chạy. Bám theo `paused` để nhãn không nháy "Không giữ được"
+      // một nhịp ở đầu mỗi buổi tập — cùng cách mà watchdog vẫn đang đo.
+      videoOk = !video.paused;
+      notify();
       if (p && typeof p.then === 'function') {
         p.then(
           () => {
+            if (!want || gen !== generation) return;
             videoOk = true;
             notify();
           },
           () => {
+            if (!want || gen !== generation) return;
             videoOk = false;
             notify();
           }
         );
-      } else {
-        videoOk = true;
-        notify();
       }
     } catch {
       videoOk = false;
@@ -2323,6 +2493,8 @@ function createWakeSaver(deps) {
   /** Tắt cả hai lớp và dừng watchdog. */
   function disable() {
     want = false;
+    // Sang đời mới: mọi lời xin lock / lời play() đang bay sẽ tự huỷ khi về.
+    generation += 1;
     stopWatchdog();
     releaseLock();
     stopVideo();

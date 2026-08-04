@@ -11,8 +11,9 @@ import { byId, setText, show } from '../dom.js';
 import { ICON } from '../icons.js';
 import { fmtElapsedMs, fmtRemainMs, fmt } from '../format.js';
 import { STATUS } from '../engine.js';
-import { THEME, themeOf, describeNext } from '../theme.js';
+import { THEME, themeOf, describeNext, describeRepSet } from '../theme.js';
 import { totalSets } from '../schedule.js';
+import { paintTimeline } from './timeline.js';
 
 /** Bán kính vòng tròn trong SVG (khớp với thuộc tính r trong index.html). */
 const RING_RADIUS = 136;
@@ -38,10 +39,15 @@ export function createTimerView(deps) {
 
   let lastControlsKey = '';
   let lastPopKey = '';
+  let lastThemeColor = '';
+  /** Lịch tập đã vẽ lên thanh timeline — so bằng tham chiếu, rẻ như so con trỏ. */
+  let paintedSchedule = null;
 
   function mount() {
     byId('backBtn').innerHTML = ICON.chevronLeft(18) + '<span>Cài đặt</span>';
     byId('backBtn').onclick = actions.onBack;
+    // Chu vi vòng tròn là hằng số — đặt một lần, đừng ghi lại 10 lần/giây.
+    byId('ring').setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
   }
 
   /** Dựng lại cụm nút. Chỉ gọi khi trạng thái đổi, không gọi mỗi tick. */
@@ -101,8 +107,14 @@ export function createTimerView(deps) {
     if (!btn) return;
     btn.style.background = theme.color;
     btn.style.boxShadow = `0 10px 36px ${theme.color}55`;
+    // Chỉ dựng lại icon khi nó thật sự đổi. Trước đây gán innerHTML mỗi tick,
+    // tức là phân tích lại SVG 10 lần/giây suốt cả buổi tập — đốt pin vô ích.
+    // Dấu vết nằm trên chính thẻ nút, nên renderControls dựng nút mới là tự vẽ lại.
+    const want = snap.status === STATUS.RUNNING ? 'pause' : 'play';
+    if (btn.dataset.icon === want) return;
+    btn.dataset.icon = want;
     btn.innerHTML =
-      snap.status === STATUS.RUNNING
+      want === 'pause'
         ? ICON.pause(34)
         : // Tam giác play lệch tâm về trái, đẩy ra 4px cho cân trong hình tròn.
           `<span style="margin-left:4px;display:flex">${ICON.play(34)}</span>`;
@@ -155,12 +167,7 @@ export function createTimerView(deps) {
       }
     }
 
-    const cfg = snap.cfg;
-    const phase = snap.phase;
-    setText(
-      byId('repset'),
-      cfg && phase ? `Rep ${phase.rep}/${cfg.reps} · Hiệp ${phase.set}/${cfg.sets}` : ''
-    );
+    setText(byId('repset'), describeRepSet(snap.phase, snap.nextPhase, snap.cfg));
   }
 
   /** Vẽ lại toàn bộ màn hình từ snapshot. Gọi mỗi tick. */
@@ -169,14 +176,20 @@ export function createTimerView(deps) {
     const theme = snap.status === STATUS.DONE ? THEME.done : themeOf(snap.phase);
 
     const ring = byId('ring');
-    ring.setAttribute('stroke', theme.color);
-    ring.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
     ring.setAttribute(
       'stroke-dashoffset',
       String(RING_CIRCUMFERENCE * (1 - (snap.status === STATUS.DONE ? 1 : snap.phaseFraction)))
     );
-    ring.style.filter = `drop-shadow(0 0 12px ${theme.color}66)`;
+    // Màu chỉ đổi khi sang pha khác — đừng ghi lại mỗi tick.
+    if (theme.color !== lastThemeColor) {
+      lastThemeColor = theme.color;
+      ring.setAttribute('stroke', theme.color);
+      ring.style.filter = `drop-shadow(0 0 12px ${theme.color}66)`;
+      byId('glow').style.background =
+        `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
+    }
 
+    renderRunTimeline();
     renderRingText(snap, theme);
 
     const nextLine = byId('nextLine');
@@ -192,11 +205,20 @@ export function createTimerView(deps) {
     setText(byId('remainTxt'), 'Còn lại ' + fmtRemainMs(snap.totalRemainMs));
     byId('tlRun').querySelector('.tl-mask').style.width = (1 - snap.totalFraction) * 100 + '%';
 
-    byId('glow').style.background =
-      `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
-
     renderControls(snap);
     renderMainButton(snap, theme);
+  }
+
+  /**
+   * Tô các khúc màu cho thanh timeline của màn hình chạy — cùng bảng màu với
+   * bản xem trước ở màn cài đặt. Chỉ vẽ khi lịch tập đổi (so tham chiếu), vì
+   * paintTimeline phải dựng chữ ký từ toàn bộ danh sách pha.
+   */
+  function renderRunTimeline() {
+    const schedule = engine.getSchedule();
+    if (schedule === paintedSchedule) return;
+    paintedSchedule = schedule;
+    paintTimeline(byId('tlRun'), schedule.phases);
   }
 
   /** Vẽ nhãn trạng thái giữ màn hình sáng ở góc trên phải. */
@@ -215,6 +237,8 @@ export function createTimerView(deps) {
     byId('ringTxt').dataset.mode = '';
     lastControlsKey = '';
     lastPopKey = '';
+    // Màn hình cài đặt cũng ghi đè #glow, nên quên màu cũ đi để lần vẽ tới đặt lại.
+    lastThemeColor = '';
   }
 
   return { mount, render, renderWakeBadge, invalidate };

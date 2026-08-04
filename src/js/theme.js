@@ -69,3 +69,26 @@ export function describeNext(phase) {
   if (phase.type === PHASE.WORK) return `Tập · Rep ${phase.rep} · Hiệp ${phase.set}`;
   return NEXT_LABEL[phase.type] || '';
 }
+
+/**
+ * Dòng "Rep x/y · Hiệp a/b" dưới số lớn — luôn là hiệp người tập ĐANG làm hoặc
+ * SẮP làm.
+ *
+ * Trong mô hình lịch tập, pha nghỉ mang số hiệp của hiệp VỪA XONG còn pha chuẩn
+ * bị mang số hiệp SẮP TỚI: cùng chuỗi "Hiệp 1/4" mà hai nghĩa ngược nhau. Trên
+ * màn hình thì phải nhất quán — nếu không, lúc nghỉ giữa hiệp 1 và hiệp 2 sẽ
+ * hiện "Hiệp 1/4" trong khi dòng ngay dưới ghi "Tiếp theo: Tập · Hiệp 2".
+ *
+ * Sau mỗi pha nghỉ/chuẩn bị luôn có một pha tập (lịch tập kết thúc bằng pha
+ * tập), nên `nextPhase` chính là chỗ lấy số đúng.
+ *
+ * @param {{type:string, rep:number, set:number}|null} phase
+ * @param {{type:string, rep:number, set:number}|null} nextPhase
+ * @param {{reps:number, sets:number}|null} cfg
+ * @returns {string}
+ */
+export function describeRepSet(phase, nextPhase, cfg) {
+  if (!phase || !cfg) return '';
+  const p = phase.type === PHASE.WORK ? phase : nextPhase || phase;
+  return `Rep ${p.rep}/${cfg.reps} · Hiệp ${p.set}/${cfg.sets}`;
+}
