@@ -2,24 +2,81 @@
 /**
  * Tiếng bíp bằng Web Audio — không có file âm thanh nào phải tải về.
  *
- * HAI CÁI BẪY TRÊN iOS, đừng gỡ:
+ * BA CÁI BẪY TRÊN iOS, đừng gỡ:
  *  1. AudioContext phải được tạo/resume TRONG một cử chỉ chạm, nếu không iOS
  *     chặn thẳng. Vì thế `unlock()` được gọi ở mọi nút bấm phát ra tiếng.
- *  2. navigator.audioSession.type = 'playback' để beep vẫn kêu khi iPhone gạt
- *     công tắc Silent. Chỉ Safari có, nên phải bọc try/catch.
+ *  2. navigator.audioSession.type quyết định beep có kêu khi gạt công tắc
+ *     Silent hay không. Chỉ Safari có, nên phải bọc try/catch.
+ *  3. Cùng thuộc tính đó cũng quyết định nhạc của app khác (YouTube, Apple
+ *     Music) có bị iOS dừng hay không — xem mục ngay dưới.
+ *
+ * ĐÁNH ĐỔI KHÔNG THỂ TRÁNH — iOS không cho cả hai cùng lúc:
+ *
+ *   'transient'  nhạc app khác chạy tiếp, bíp chèn lên trên,
+ *                NHƯNG gạt Silent là mất tiếng bíp.
+ *   'playback'   bíp kêu cả khi gạt Silent,
+ *                NHƯNG iOS dừng nhạc app khác và không cho chạy lại.
+ *
+ * Vì sao không có lựa chọn thứ ba: WebKit ánh xạ 'transient' và 'ambient' về
+ * cùng một category AVAudioSession là AmbientSound (trộn được với app khác,
+ * theo công tắc Silent), còn 'playback' về MediaPlayback (độc chiếm, bỏ qua
+ * công tắc Silent). Web API không mở ra tổ hợp Playback + mixWithOthers, nên
+ * đây là hết mức làm được. Người dùng chọn bằng công tắc "Nghe nhạc app khác"
+ * ở màn hình cài đặt.
+ *
+ * Dùng 'transient' chứ không phải 'ambient' cho chế độ trộn: đúng nghĩa hơn
+ * (tiếng báo ngắn chèn lên nhạc nền) và nếu sau này trình duyệt làm được
+ * ducking thì nhạc tự nhỏ xuống lúc bíp. Trên WebKit hiện tại hai giá trị này
+ * như nhau, nên không mất gì.
  */
 
 import { PHASE } from './schedule.js';
 
+/** Loại session cho chế độ trộn tiếng với app khác. */
+export const SESSION_MIX = 'transient';
+/** Loại session cho chế độ ưu tiên bíp (độc chiếm âm thanh thiết bị). */
+export const SESSION_SOLO = 'playback';
+/** Giá trị lùi khi trình duyệt chưa biết 'transient' — cũng là loại trộn được. */
+export const SESSION_MIX_FALLBACK = 'ambient';
+
 /**
- * @param {{isMuted: () => boolean, win?: any}} deps
+ * @param {{isMuted: () => boolean, mixWithOthers?: () => boolean, win?: any}} deps
  */
 export function createAudio(deps) {
   const isMuted = deps.isMuted;
+  const mixWithOthers = deps.mixWithOthers || (() => false);
   const win = deps.win || (typeof window !== 'undefined' ? window : null);
 
   /** @type {AudioContext|null} */
   let ctx = null;
+
+  /**
+   * Đặt loại audio session theo lựa chọn hiện tại của người dùng.
+   *
+   * KHÔNG cần cử chỉ chạm — chỉ đặt category chứ không kích hoạt session, nên
+   * gọi được ngay lúc mở app. Gọi lại mỗi khi công tắc đổi.
+   *
+   * @returns {string|null} loại đang thực sự có hiệu lực, null nếu không hỗ trợ
+   */
+  function applySession() {
+    if (!win) return null;
+    try {
+      const navRef = win.navigator;
+      if (!navRef || !('audioSession' in navRef)) return null;
+      const want = mixWithOthers() ? SESSION_MIX : SESSION_SOLO;
+      navRef.audioSession.type = want;
+      // Thuộc tính này là enum của WebIDL: gán giá trị lạ thì bị BỎ QUA im lặng
+      // chứ không ném lỗi. Đọc lại mới biết có ăn hay không, và lùi về
+      // 'ambient' cho trình duyệt cũ chưa biết 'transient'.
+      if (want === SESSION_MIX && navRef.audioSession.type !== want) {
+        navRef.audioSession.type = SESSION_MIX_FALLBACK;
+      }
+      return navRef.audioSession.type;
+    } catch {
+      /* chỉ Safari mới có, các trình duyệt khác bỏ qua */
+      return null;
+    }
+  }
 
   /**
    * Tạo hoặc đánh thức AudioContext. Trả null nếu trình duyệt không cho.
@@ -28,14 +85,7 @@ export function createAudio(deps) {
   function unlock() {
     if (!win) return null;
     try {
-      const navRef = win.navigator;
-      if (navRef && 'audioSession' in navRef) {
-        try {
-          navRef.audioSession.type = 'playback';
-        } catch {
-          /* chỉ Safari mới có, các trình duyệt khác bỏ qua */
-        }
-      }
+      applySession();
       const Ctor = win.AudioContext || win.webkitAudioContext;
       if (!Ctor) return null;
       if (!ctx) ctx = new Ctor();
@@ -104,5 +154,5 @@ export function createAudio(deps) {
     tone(1319, 0.42, 0.34, 'sine', 0.55);
   }
 
-  return { unlock, tone, countdown, phaseChange, finished };
+  return { unlock, applySession, tone, countdown, phaseChange, finished };
 }

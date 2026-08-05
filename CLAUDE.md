@@ -113,8 +113,23 @@ Nhãn trạng thái ở góc trên phải phản ánh lớp đang hoạt động
 ### Âm thanh trên iOS
 - `AudioContext` phải được tạo/resume **trong** một cử chỉ chạm của người dùng, nếu
   không iOS chặn. Vì thế `audio.unlock()` được gọi ở mọi nút phát ra tiếng.
-- `navigator.audioSession.type = 'playback'` để beep vẫn kêu khi iPhone bật công tắc
-  Silent. Chỉ Safari hỗ trợ; bọc try/catch, đừng bỏ.
+- `navigator.audioSession.type` chỉ Safari hỗ trợ; bọc try/catch, đừng bỏ.
+
+**Đánh đổi đã biết, đừng cố "sửa":** iOS không cho vừa trộn tiếng với app khác vừa
+bỏ qua công tắc Silent. WebKit ánh xạ `'transient'`/`'ambient'` về category
+AmbientSound (trộn được, theo công tắc Silent) và `'playback'` về MediaPlayback
+(độc chiếm, bỏ qua công tắc Silent) — Web API không mở ra tổ hợp
+Playback + mixWithOthers. Nên đây là lựa chọn của người dùng, không phải hằng số:
+công tắc **"Nghe nhạc app khác"** (`mixAudio`, mặc định BẬT) quyết định
+`applySession()` đặt `'transient'` hay `'playback'`.
+
+- Gán giá trị lạ vào thuộc tính enum của WebIDL thì bị **bỏ qua im lặng**, không ném
+  lỗi. Vì thế `applySession()` đọc lại `type` để kiểm tra, và lùi về `'ambient'` chứ
+  không bao giờ lùi về `'playback'` — lùi kiểu đó là cắt nhạc người ta đang nghe.
+- `applySession()` gọi được ngoài cử chỉ chạm (chỉ đặt category, không kích hoạt
+  session), nên `app.js` gọi ngay lúc mở app: mở app không được cắt nhạc đang phát.
+- Video giữ màn hình sáng không phá chuyện này: nó `muted` và bản thân file không có
+  audio track nào, nên WebKit xếp nó là media câm và không giành audio session.
 
 ### Layout iPhone
 Dùng `env(safe-area-inset-*)` và `100dvh`. `apple-mobile-web-app-status-bar-style` là

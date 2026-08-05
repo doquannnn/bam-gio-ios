@@ -39,7 +39,10 @@ function safeStorage() {
 export function boot() {
   const store = createStore(createPrefs(safeStorage()));
   const engine = createEngine();
-  const audio = createAudio({ isMuted: () => store.get().muted });
+  const audio = createAudio({
+    isMuted: () => store.get().muted,
+    mixWithOthers: () => store.get().mixAudio,
+  });
   const wake = createWakeSaver({
     video: byId('keepVid'),
     onChange: () => paintWakeBadge(),
@@ -198,6 +201,8 @@ export function boot() {
 
   store.subscribe(() => {
     paintMute();
+    // Lật công tắc "Nghe nhạc app khác" phải ăn ngay, kể cả giữa buổi tập.
+    audio.applySession();
     settingsView.render();
     syncWake();
   });
@@ -234,6 +239,9 @@ export function boot() {
   byId('muteS').onclick = toggleMute;
   byId('muteT').onclick = toggleMute;
   paintMute();
+  // Đặt loại audio session TRƯỚC khi có tiếng nào phát ra: mở app trong lúc
+  // đang nghe nhạc thì không được cắt nhạc của người ta.
+  audio.applySession();
   wake.prepare(); // nạp sẵn video để lúc bấm Bắt đầu là phát được ngay
   engine.load(store.get().settings);
   byId('glow').style.background =

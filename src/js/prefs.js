@@ -15,7 +15,7 @@ export const STORAGE_KEY = 'bamgio.v1';
 
 /**
  * @typedef {import('./schedule.js').Config} Config
- * @typedef {{settings:Config, muted:boolean, keepAwake:boolean}} Prefs
+ * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean}} Prefs
  * @typedef {{getItem(k:string):string|null, setItem(k:string,v:string):void}} StorageLike
  */
 
@@ -57,6 +57,8 @@ export function createPrefs(storage) {
       muted: o.muted === true,
       // Mặc định BẬT giữ màn hình sáng: chỉ tắt khi người dùng chủ động tắt.
       keepAwake: o.keepAwake !== false,
+      // Mặc định BẬT trộn tiếng: mở app không được phép cắt nhạc đang nghe.
+      mixAudio: o.mixAudio !== false,
     };
   }
 
@@ -73,6 +75,7 @@ export function createPrefs(storage) {
           ...sanitizeConfig(prefs.settings),
           muted: prefs.muted === true,
           keepAwake: prefs.keepAwake !== false,
+          mixAudio: prefs.mixAudio !== false,
         })
       );
       return true;

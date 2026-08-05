@@ -73,6 +73,17 @@ export function createStore(prefs) {
   }
 
   /**
+   * Bật/tắt trộn tiếng với app khác (YouTube, Apple Music…).
+   * Xem audio.js: bật thì nhạc app khác chạy tiếp nhưng bíp theo công tắc
+   * Silent; tắt thì ngược lại.
+   * @param {boolean} v
+   */
+  function setMixAudio(v) {
+    if (state.mixAudio === v) return;
+    commit({ ...state, mixAudio: v });
+  }
+
+  /**
    * @param {Function} fn
    * @returns {() => void} hàm huỷ đăng ký
    */
@@ -84,5 +95,5 @@ export function createStore(prefs) {
     };
   }
 
-  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, subscribe };
+  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, setMixAudio, subscribe };
 }

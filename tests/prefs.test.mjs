@@ -11,6 +11,7 @@ test('kho rỗng thì trả cài đặt mặc định', () => {
   assert.deepEqual(p.settings, DEFAULTS);
   assert.equal(p.muted, false);
   assert.equal(p.keepAwake, true, 'giữ màn hình sáng phải BẬT sẵn');
+  assert.equal(p.mixAudio, true, 'mở app không được cắt nhạc app khác');
 });
 
 test('JSON hỏng thì rơi về mặc định thay vì ném lỗi', () => {
@@ -52,6 +53,15 @@ test('keepAwake chỉ tắt khi được ghi rõ là false', () => {
   assert.equal(missing.load().keepAwake, true);
 });
 
+test('mixAudio chỉ tắt khi được ghi rõ là false', () => {
+  const on = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ mixAudio: true }) }));
+  const off = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ mixAudio: false }) }));
+  const missing = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({}) }));
+  assert.equal(on.load().mixAudio, true);
+  assert.equal(off.load().mixAudio, false);
+  assert.equal(missing.load().mixAudio, true);
+});
+
 test('muted chỉ bật khi đúng bằng true', () => {
   const yes = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ muted: true }) }));
   const weird = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ muted: 'có' }) }));
@@ -66,6 +76,7 @@ test('ghi rồi đọc lại ra đúng những gì đã ghi', () => {
     settings: { ...DEFAULTS, reps: 5, work: 45 },
     muted: true,
     keepAwake: false,
+    mixAudio: false,
   };
   assert.equal(prefs.save(written), true);
   const read = prefs.load();
@@ -73,6 +84,7 @@ test('ghi rồi đọc lại ra đúng những gì đã ghi', () => {
   assert.equal(read.settings.work, 45);
   assert.equal(read.muted, true);
   assert.equal(read.keepAwake, false);
+  assert.equal(read.mixAudio, false);
 });
 
 test('ghi cũng kẹp giá trị, không cho rác xuống đĩa', () => {

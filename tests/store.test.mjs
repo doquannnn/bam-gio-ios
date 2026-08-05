@@ -93,12 +93,14 @@ test('huỷ đăng ký thì thôi nhận báo', () => {
   assert.equal(calls, 1);
 });
 
-test('setMuted và setKeepAwake được lưu lại', () => {
+test('setMuted, setKeepAwake và setMixAudio được lưu lại', () => {
   const { store, saved } = setup();
   store.setMuted(true);
   store.setKeepAwake(false);
+  store.setMixAudio(false);
   assert.equal(saved().muted, true);
   assert.equal(saved().keepAwake, false);
+  assert.equal(saved().mixAudio, false);
 });
 
 test('get() trả state mới sau mỗi lần đổi, không sửa tại chỗ', () => {

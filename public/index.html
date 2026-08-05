@@ -205,6 +205,13 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
     </div>
     <div class="switch" id="wakeSw" role="switch" aria-checked="true" tabindex="0"><i></i></div>
   </div>
+  <div class="card field">
+    <div class="field-l">
+      <b>Nghe nhạc app khác</b>
+      <span id="mixHint">Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent</span>
+    </div>
+    <div class="switch" id="mixSw" role="switch" aria-checked="true" tabindex="0"><i></i></div>
+  </div>
 
   <div class="sec-label">Cấu trúc buổi tập</div>
   <div class="card" style="padding:16px">
@@ -328,7 +335,10 @@ function safeStorage() {
 function boot() {
   const store = createStore(createPrefs(safeStorage()));
   const engine = createEngine();
-  const audio = createAudio({ isMuted: () => store.get().muted });
+  const audio = createAudio({
+    isMuted: () => store.get().muted,
+    mixWithOthers: () => store.get().mixAudio,
+  });
   const wake = createWakeSaver({
     video: byId('keepVid'),
     onChange: () => paintWakeBadge(),
@@ -487,6 +497,8 @@ function boot() {
 
   store.subscribe(() => {
     paintMute();
+    // Lật công tắc "Nghe nhạc app khác" phải ăn ngay, kể cả giữa buổi tập.
+    audio.applySession();
     settingsView.render();
     syncWake();
   });
@@ -523,6 +535,9 @@ function boot() {
   byId('muteS').onclick = toggleMute;
   byId('muteT').onclick = toggleMute;
   paintMute();
+  // Đặt loại audio session TRƯỚC khi có tiếng nào phát ra: mở app trong lúc
+  // đang nghe nhạc thì không được cắt nhạc của người ta.
+  audio.applySession();
   wake.prepare(); // nạp sẵn video để lúc bấm Bắt đầu là phát được ngay
   engine.load(store.get().settings);
   byId('glow').style.background =
@@ -553,24 +568,81 @@ __def("js/audio.js", function (__exports, __require) {
 /**
  * Tiếng bíp bằng Web Audio — không có file âm thanh nào phải tải về.
  *
- * HAI CÁI BẪY TRÊN iOS, đừng gỡ:
+ * BA CÁI BẪY TRÊN iOS, đừng gỡ:
  *  1. AudioContext phải được tạo/resume TRONG một cử chỉ chạm, nếu không iOS
  *     chặn thẳng. Vì thế `unlock()` được gọi ở mọi nút bấm phát ra tiếng.
- *  2. navigator.audioSession.type = 'playback' để beep vẫn kêu khi iPhone gạt
- *     công tắc Silent. Chỉ Safari có, nên phải bọc try/catch.
+ *  2. navigator.audioSession.type quyết định beep có kêu khi gạt công tắc
+ *     Silent hay không. Chỉ Safari có, nên phải bọc try/catch.
+ *  3. Cùng thuộc tính đó cũng quyết định nhạc của app khác (YouTube, Apple
+ *     Music) có bị iOS dừng hay không — xem mục ngay dưới.
+ *
+ * ĐÁNH ĐỔI KHÔNG THỂ TRÁNH — iOS không cho cả hai cùng lúc:
+ *
+ *   'transient'  nhạc app khác chạy tiếp, bíp chèn lên trên,
+ *                NHƯNG gạt Silent là mất tiếng bíp.
+ *   'playback'   bíp kêu cả khi gạt Silent,
+ *                NHƯNG iOS dừng nhạc app khác và không cho chạy lại.
+ *
+ * Vì sao không có lựa chọn thứ ba: WebKit ánh xạ 'transient' và 'ambient' về
+ * cùng một category AVAudioSession là AmbientSound (trộn được với app khác,
+ * theo công tắc Silent), còn 'playback' về MediaPlayback (độc chiếm, bỏ qua
+ * công tắc Silent). Web API không mở ra tổ hợp Playback + mixWithOthers, nên
+ * đây là hết mức làm được. Người dùng chọn bằng công tắc "Nghe nhạc app khác"
+ * ở màn hình cài đặt.
+ *
+ * Dùng 'transient' chứ không phải 'ambient' cho chế độ trộn: đúng nghĩa hơn
+ * (tiếng báo ngắn chèn lên nhạc nền) và nếu sau này trình duyệt làm được
+ * ducking thì nhạc tự nhỏ xuống lúc bíp. Trên WebKit hiện tại hai giá trị này
+ * như nhau, nên không mất gì.
  */
 
 const { PHASE } = __require("js/schedule.js");
 
+/** Loại session cho chế độ trộn tiếng với app khác. */
+const SESSION_MIX = 'transient';
+/** Loại session cho chế độ ưu tiên bíp (độc chiếm âm thanh thiết bị). */
+const SESSION_SOLO = 'playback';
+/** Giá trị lùi khi trình duyệt chưa biết 'transient' — cũng là loại trộn được. */
+const SESSION_MIX_FALLBACK = 'ambient';
+
 /**
- * @param {{isMuted: () => boolean, win?: any}} deps
+ * @param {{isMuted: () => boolean, mixWithOthers?: () => boolean, win?: any}} deps
  */
 function createAudio(deps) {
   const isMuted = deps.isMuted;
+  const mixWithOthers = deps.mixWithOthers || (() => false);
   const win = deps.win || (typeof window !== 'undefined' ? window : null);
 
   /** @type {AudioContext|null} */
   let ctx = null;
+
+  /**
+   * Đặt loại audio session theo lựa chọn hiện tại của người dùng.
+   *
+   * KHÔNG cần cử chỉ chạm — chỉ đặt category chứ không kích hoạt session, nên
+   * gọi được ngay lúc mở app. Gọi lại mỗi khi công tắc đổi.
+   *
+   * @returns {string|null} loại đang thực sự có hiệu lực, null nếu không hỗ trợ
+   */
+  function applySession() {
+    if (!win) return null;
+    try {
+      const navRef = win.navigator;
+      if (!navRef || !('audioSession' in navRef)) return null;
+      const want = mixWithOthers() ? SESSION_MIX : SESSION_SOLO;
+      navRef.audioSession.type = want;
+      // Thuộc tính này là enum của WebIDL: gán giá trị lạ thì bị BỎ QUA im lặng
+      // chứ không ném lỗi. Đọc lại mới biết có ăn hay không, và lùi về
+      // 'ambient' cho trình duyệt cũ chưa biết 'transient'.
+      if (want === SESSION_MIX && navRef.audioSession.type !== want) {
+        navRef.audioSession.type = SESSION_MIX_FALLBACK;
+      }
+      return navRef.audioSession.type;
+    } catch {
+      /* chỉ Safari mới có, các trình duyệt khác bỏ qua */
+      return null;
+    }
+  }
 
   /**
    * Tạo hoặc đánh thức AudioContext. Trả null nếu trình duyệt không cho.
@@ -579,14 +651,7 @@ function createAudio(deps) {
   function unlock() {
     if (!win) return null;
     try {
-      const navRef = win.navigator;
-      if (navRef && 'audioSession' in navRef) {
-        try {
-          navRef.audioSession.type = 'playback';
-        } catch {
-          /* chỉ Safari mới có, các trình duyệt khác bỏ qua */
-        }
-      }
+      applySession();
       const Ctor = win.AudioContext || win.webkitAudioContext;
       if (!Ctor) return null;
       if (!ctx) ctx = new Ctor();
@@ -655,11 +720,11 @@ function createAudio(deps) {
     tone(1319, 0.42, 0.34, 'sine', 0.55);
   }
 
-  return { unlock, tone, countdown, phaseChange, finished };
+  return { unlock, applySession, tone, countdown, phaseChange, finished };
 }
 
 
-Object.assign(__exports, { createAudio: createAudio });
+Object.assign(__exports, { SESSION_MIX: SESSION_MIX, SESSION_SOLO: SESSION_SOLO, SESSION_MIX_FALLBACK: SESSION_MIX_FALLBACK, createAudio: createAudio });
 });
 
 __def("js/dom.js", function (__exports, __require) {
@@ -1279,7 +1344,7 @@ const STORAGE_KEY = 'bamgio.v1';
 
 /**
  * @typedef {import('./schedule.js').Config} Config
- * @typedef {{settings:Config, muted:boolean, keepAwake:boolean}} Prefs
+ * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean}} Prefs
  * @typedef {{getItem(k:string):string|null, setItem(k:string,v:string):void}} StorageLike
  */
 
@@ -1321,6 +1386,8 @@ function createPrefs(storage) {
       muted: o.muted === true,
       // Mặc định BẬT giữ màn hình sáng: chỉ tắt khi người dùng chủ động tắt.
       keepAwake: o.keepAwake !== false,
+      // Mặc định BẬT trộn tiếng: mở app không được phép cắt nhạc đang nghe.
+      mixAudio: o.mixAudio !== false,
     };
   }
 
@@ -1337,6 +1404,7 @@ function createPrefs(storage) {
           ...sanitizeConfig(prefs.settings),
           muted: prefs.muted === true,
           keepAwake: prefs.keepAwake !== false,
+          mixAudio: prefs.mixAudio !== false,
         })
       );
       return true;
@@ -1576,6 +1644,17 @@ function createStore(prefs) {
   }
 
   /**
+   * Bật/tắt trộn tiếng với app khác (YouTube, Apple Music…).
+   * Xem audio.js: bật thì nhạc app khác chạy tiếp nhưng bíp theo công tắc
+   * Silent; tắt thì ngược lại.
+   * @param {boolean} v
+   */
+  function setMixAudio(v) {
+    if (state.mixAudio === v) return;
+    commit({ ...state, mixAudio: v });
+  }
+
+  /**
    * @param {Function} fn
    * @returns {() => void} hàm huỷ đăng ký
    */
@@ -1587,7 +1666,7 @@ function createStore(prefs) {
     };
   }
 
-  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, subscribe };
+  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, setMixAudio, subscribe };
 }
 
 
@@ -1798,9 +1877,13 @@ function createSettingsView(deps) {
     });
   }
 
-  function wireWakeSwitch() {
-    const sw = byId('wakeSw');
-    const toggle = () => store.setKeepAwake(!store.get().keepAwake);
+  /**
+   * Một công tắc: bấm hoặc Enter/Space đều lật.
+   * @param {string} id
+   * @param {() => void} toggle
+   */
+  function wireSwitch(id, toggle) {
+    const sw = byId(id);
     sw.onclick = toggle;
     sw.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -1810,9 +1893,14 @@ function createSettingsView(deps) {
     };
   }
 
+  function wireSwitches() {
+    wireSwitch('wakeSw', () => store.setKeepAwake(!store.get().keepAwake));
+    wireSwitch('mixSw', () => store.setMixAudio(!store.get().mixAudio));
+  }
+
   /** Vẽ lại toàn bộ màn hình cài đặt theo kho. */
   function render() {
-    const { settings, keepAwake } = store.get();
+    const { settings, keepAwake, mixAudio } = store.get();
 
     for (const key of Object.keys(inputs)) {
       const want = String(settings[key]);
@@ -1828,11 +1916,17 @@ function createSettingsView(deps) {
     byId('structNote').textContent = describeStructure(settings);
     paintTimeline(byId('tlPreview'), schedule.phases);
 
-    const sw = byId('wakeSw');
-    sw.setAttribute('aria-checked', keepAwake ? 'true' : 'false');
+    byId('wakeSw').setAttribute('aria-checked', keepAwake ? 'true' : 'false');
     byId('wakeHint').textContent = keepAwake
       ? 'Chặn iPhone/Mac tự tắt màn hình khi đang chạy'
       : 'Đang tắt — thiết bị sẽ ngủ theo cài đặt hệ thống';
+
+    // Nói thẳng cái đánh đổi ra: iOS không cho vừa trộn tiếng vừa bỏ qua công
+    // tắc Silent (xem audio.js), nên mỗi chiều đều phải kèm cái mất đi.
+    byId('mixSw').setAttribute('aria-checked', mixAudio ? 'true' : 'false');
+    byId('mixHint').textContent = mixAudio
+      ? 'Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent'
+      : 'Đang tắt — bíp kêu cả khi gạt Silent, nhưng nhạc app khác bị dừng';
   }
 
   function mount() {
@@ -1840,7 +1934,7 @@ function createSettingsView(deps) {
     byId('startBtn').innerHTML = ICON.play(22) + '<span>Bắt đầu</span>';
     byId('startBtn').onclick = onStart;
     buildFields();
-    wireWakeSwitch();
+    wireSwitches();
     render();
   }
 

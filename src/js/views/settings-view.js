@@ -101,9 +101,13 @@ export function createSettingsView(deps) {
     });
   }
 
-  function wireWakeSwitch() {
-    const sw = byId('wakeSw');
-    const toggle = () => store.setKeepAwake(!store.get().keepAwake);
+  /**
+   * Một công tắc: bấm hoặc Enter/Space đều lật.
+   * @param {string} id
+   * @param {() => void} toggle
+   */
+  function wireSwitch(id, toggle) {
+    const sw = byId(id);
     sw.onclick = toggle;
     sw.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -113,9 +117,14 @@ export function createSettingsView(deps) {
     };
   }
 
+  function wireSwitches() {
+    wireSwitch('wakeSw', () => store.setKeepAwake(!store.get().keepAwake));
+    wireSwitch('mixSw', () => store.setMixAudio(!store.get().mixAudio));
+  }
+
   /** Vẽ lại toàn bộ màn hình cài đặt theo kho. */
   function render() {
-    const { settings, keepAwake } = store.get();
+    const { settings, keepAwake, mixAudio } = store.get();
 
     for (const key of Object.keys(inputs)) {
       const want = String(settings[key]);
@@ -131,11 +140,17 @@ export function createSettingsView(deps) {
     byId('structNote').textContent = describeStructure(settings);
     paintTimeline(byId('tlPreview'), schedule.phases);
 
-    const sw = byId('wakeSw');
-    sw.setAttribute('aria-checked', keepAwake ? 'true' : 'false');
+    byId('wakeSw').setAttribute('aria-checked', keepAwake ? 'true' : 'false');
     byId('wakeHint').textContent = keepAwake
       ? 'Chặn iPhone/Mac tự tắt màn hình khi đang chạy'
       : 'Đang tắt — thiết bị sẽ ngủ theo cài đặt hệ thống';
+
+    // Nói thẳng cái đánh đổi ra: iOS không cho vừa trộn tiếng vừa bỏ qua công
+    // tắc Silent (xem audio.js), nên mỗi chiều đều phải kèm cái mất đi.
+    byId('mixSw').setAttribute('aria-checked', mixAudio ? 'true' : 'false');
+    byId('mixHint').textContent = mixAudio
+      ? 'Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent'
+      : 'Đang tắt — bíp kêu cả khi gạt Silent, nhưng nhạc app khác bị dừng';
   }
 
   function mount() {
@@ -143,7 +158,7 @@ export function createSettingsView(deps) {
     byId('startBtn').innerHTML = ICON.play(22) + '<span>Bắt đầu</span>';
     byId('startBtn').onclick = onStart;
     buildFields();
-    wireWakeSwitch();
+    wireSwitches();
     render();
   }
 

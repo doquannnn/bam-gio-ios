@@ -1,15 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createAudio } from '../src/js/audio.js';
+import { createAudio, SESSION_MIX, SESSION_SOLO } from '../src/js/audio.js';
 import { PHASE } from '../src/js/schedule.js';
 
+/** Mọi loại session mà WebKit hiện nay biết. */
+const ALL_TYPES = ['auto', 'playback', 'transient', 'transient-solo', 'ambient', 'play-and-record'];
+
 /** Web Audio giả — ghi lại mọi nốt được tạo. */
-function fakeWindow({ hasAudio = true, hasAudioSession = true, state = 'running' } = {}) {
+function fakeWindow({
+  hasAudio = true,
+  hasAudioSession = true,
+  state = 'running',
+  sessionTypes = ALL_TYPES,
+} = {}) {
   const notes = [];
   let resumed = 0;
   const navigator = {};
-  if (hasAudioSession) navigator.audioSession = { type: 'auto' };
+  if (hasAudioSession) {
+    // Bắt chước thuộc tính kiểu enum của WebIDL: gán giá trị lạ thì bị bỏ qua
+    // im lặng, KHÔNG ném lỗi. Đây là hành vi mà nhánh lùi trong audio.js dựa vào.
+    let type = 'auto';
+    navigator.audioSession = {
+      get type() {
+        return type;
+      },
+      set type(v) {
+        if (sessionTypes.includes(v)) type = v;
+      },
+    };
+  }
 
   class FakeAudioContext {
     constructor() {
@@ -47,12 +67,57 @@ function fakeWindow({ hasAudio = true, hasAudioSession = true, state = 'running'
   return win;
 }
 
-test('unlock tạo AudioContext và đặt audioSession = playback', () => {
+test('không trộn tiếng: unlock tạo AudioContext và đặt session = playback', () => {
   // Không có dòng audioSession thì iPhone gạt Silent là mất hết tiếng bíp.
   const win = fakeWindow();
   const audio = createAudio({ isMuted: () => false, win });
   assert.ok(audio.unlock());
-  assert.equal(win.navigator.audioSession.type, 'playback');
+  assert.equal(win.navigator.audioSession.type, SESSION_SOLO);
+});
+
+test('trộn tiếng: đặt session = transient để nhạc app khác chạy tiếp', () => {
+  // 'playback' là loại độc chiếm — iOS dừng thẳng nhạc YouTube / Apple Music.
+  const win = fakeWindow();
+  const audio = createAudio({ isMuted: () => false, mixWithOthers: () => true, win });
+  audio.unlock();
+  assert.equal(win.navigator.audioSession.type, SESSION_MIX);
+});
+
+test('trình duyệt chưa biết transient thì lùi về ambient, không rơi về playback', () => {
+  // Lùi về 'playback' là cắt nhạc người ta đang nghe — đúng cái vừa xin đừng làm.
+  const win = fakeWindow({ sessionTypes: ['auto', 'playback', 'ambient'] });
+  const audio = createAudio({ isMuted: () => false, mixWithOthers: () => true, win });
+  assert.equal(audio.applySession(), 'ambient');
+});
+
+test('lật công tắc giữa buổi tập là đổi session ngay', () => {
+  const win = fakeWindow();
+  let mix = false;
+  const audio = createAudio({ isMuted: () => false, mixWithOthers: () => mix, win });
+  audio.unlock();
+  assert.equal(win.navigator.audioSession.type, SESSION_SOLO);
+  mix = true;
+  audio.applySession();
+  assert.equal(win.navigator.audioSession.type, SESSION_MIX);
+  mix = false;
+  audio.applySession();
+  assert.equal(win.navigator.audioSession.type, SESSION_SOLO);
+});
+
+test('applySession không cần Web Audio — đặt được trước cả cú chạm đầu tiên', () => {
+  // Gọi lúc mở app: chưa có cử chỉ chạm nên chưa tạo được AudioContext, nhưng
+  // category thì vẫn phải đặt kịp trước khi có tiếng nào phát ra.
+  const win = fakeWindow({ hasAudio: false });
+  const audio = createAudio({ isMuted: () => false, mixWithOthers: () => true, win });
+  assert.equal(audio.applySession(), SESSION_MIX);
+  assert.equal(audio.unlock(), null);
+});
+
+test('không có audioSession thì applySession trả null, không ném lỗi', () => {
+  const win = fakeWindow({ hasAudioSession: false });
+  const audio = createAudio({ isMuted: () => false, mixWithOthers: () => true, win });
+  assert.equal(audio.applySession(), null);
+  assert.equal(createAudio({ isMuted: () => false, win: null }).applySession(), null);
 });
 
 test('unlock đánh thức context đang ngủ', () => {
