@@ -105,7 +105,7 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 .wake-pill.off{color:var(--amber); border-color:rgba(251,191,36,.3); background:rgba(251,191,36,.08);}
 
 .ring-box{position:relative; display:flex; align-items:center; justify-content:center;
-  width:min(78vw,68vh,320px); height:min(78vw,68vh,320px);}
+  width:min(78vw,320px); height:min(78vw,320px);}
 
 /* CHỈ vòng tròn tiến độ mới được trải kín khung và xoay -90deg.
    Selector phải nhắm đúng `> svg.ring-progress`: viết `.ring-box svg` là tóm
@@ -121,21 +121,9 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 
 #phaseLabel{font-size:13px; font-weight:700; letter-spacing:.32em; padding-left:.32em;}
 #phaseSub{font-size:12px; color:var(--dim2);}
-/* Cỡ chữ nằm ở ĐÂY chứ không phải style nội tuyến do JS gán: style nội tuyến
-   thắng mọi media query, mà bố cục xoay ngang thì bắt buộc phải chỉnh lại cỡ.
-   timer-view.js chỉ bật cờ data-wide khi số có phần phút. */
-#big{font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:4px 0;
-  font-size:96px;}
-#big[data-wide="1"]{font-size:62px;}
+#big{font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:4px 0;}
 #repset{font-size:14px; font-weight:500; color:var(--dim3); font-variant-numeric:tabular-nums;}
 #nextLine{font-size:14px; color:var(--dim);}
-
-/* Thanh tiến độ của riêng pha đang chạy. Dọc màn hình thì vòng tròn đã nói
-   đủ nên nó ẩn đi; xoay ngang mới bật lên thay chỗ vòng tròn. */
-#phaseRail{display:none; width:100%; height:8px; border-radius:999px; overflow:hidden;
-  background:rgba(255,255,255,.09);}
-#phaseRail i{display:block; height:100%; border-radius:999px; background:currentColor;
-  transition:width .12s linear;}
 
 .ctrl{display:flex; flex-direction:column; align-items:center; gap:4px;}
 .ctrl span{font-size:12px; color:var(--dim);}
@@ -157,129 +145,3 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 /* Video 1px giữ màn hình sáng. Không được display:none — iOS sẽ không tính là
    đang phát và màn hình vẫn ngủ. Phải còn trong layout, chỉ là bé và mờ. */
 #keepVid{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.005;pointer-events:none;z-index:-1;}
-
-/* ============================================================================
-   THẺ LIVE ACTIVITY
-
-   Buổi tập vẫn chạy khi ta quay về màn hình cài đặt, và cái đảo này là chỗ nó
-   hiện ra. Mượn đúng cách iOS 26/27 chia khung: compact (thanh pill) là mặc
-   định, chạm vào thì mở ra expanded. Xoay ngang / màn hẹp thì rụng chữ về gần
-   khung minimal — bên iOS 27 chỗ đó gọi là isDynamicIslandLimitedInWidth.
-
-   `--act` là màu của pha đang chạy, activity-view.js gán vào .act-card.
-   ========================================================================== */
-.act{position:sticky; top:calc(var(--sat) + 6px); z-index:4; margin-bottom:18px;}
-.act-card{
-  --act:var(--green); --act-dim:rgba(52,211,153,0.13);
-  border-radius:22px; overflow:hidden;
-  background:rgba(18,20,26,.86);
-  -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%);
-  border:1px solid color-mix(in srgb, var(--act) 34%, transparent);
-  box-shadow:0 10px 34px rgba(0,0,0,.5), 0 0 0 6px var(--act-dim);
-  transition:border-color .4s ease, box-shadow .4s ease;
-}
-.act-card.paused{opacity:.82;}
-.act-card.urgent{box-shadow:0 10px 34px rgba(0,0,0,.5), 0 0 0 9px var(--act-dim);}
-
-.act-pill{
-  display:flex; align-items:center; gap:11px; width:100%; padding:13px 15px;
-  text-align:left; transition:transform .1s ease;
-}
-.act-pill:active{transform:scale(.985);}
-.act-dot{
-  width:11px; height:11px; border-radius:999px; flex-shrink:0;
-  background:var(--act); box-shadow:0 0 12px var(--act);
-}
-.act-card.urgent .act-dot{animation:actBlink .8s ease-in-out infinite;}
-.act-lead{min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;}
-.act-lead b{
-  font-size:12px; font-weight:700; letter-spacing:.18em; color:var(--act);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.act-lead i{
-  font-style:normal; font-size:12px; color:var(--dim3);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.act-count{font-size:27px; font-weight:700; letter-spacing:-.02em; color:#FAFAFA; flex-shrink:0;}
-.act-chev{display:flex; color:var(--dim); flex-shrink:0; transition:transform .25s ease;}
-
-.act-rail{height:3px; background:rgba(255,255,255,.08);}
-.act-rail i{display:block; height:100%; background:var(--act); transition:width .12s linear;}
-
-.act-exp{padding:14px 15px 15px; border-top:1px solid rgba(255,255,255,.06);}
-.act-grid{display:flex; gap:12px; margin-bottom:13px;}
-.act-grid > div{flex:1; min-width:0;}
-.act-grid span{display:block; font-size:10px; font-weight:600; letter-spacing:.08em;
-  text-transform:uppercase; color:var(--dim); margin-bottom:3px;}
-.act-grid b{display:block; font-size:13px; font-weight:600; color:var(--fg2);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-
-.act-btns{display:flex; gap:8px;}
-.act-btn{
-  flex:1; min-width:0; height:46px; border-radius:13px;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  background:var(--btn); border:1px solid var(--btn-bd); color:var(--fg2);
-  font-size:10px; font-weight:600; transition:transform .1s ease;
-}
-.act-btn span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
-.act-btn:active{transform:scale(.94);}
-.act-btn-go{background:var(--act); border-color:transparent; color:#08131A;}
-
-@keyframes actBlink{0%,100%{opacity:1}50%{opacity:.25}}
-
-/* Trình duyệt chưa có color-mix (Safari cũ) vẫn phải ra viền tử tế. */
-@supports not (color: color-mix(in srgb, red 50%, blue)){
-  .act-card{border-color:rgba(255,255,255,.14);}
-}
-
-/* ============================================================================
-   XOAY NGANG — khung kiểu StandBy
-
-   iOS 27 cho Live Activity hiện trong StandBy (điện thoại sạc, đặt nằm ngang)
-   và phóng khung Lock Screen lên tới 200%. Điện thoại dựng cạnh tường phòng
-   gym là đúng cảnh đó, nên xoay ngang là đổi hẳn bố cục chứ không phải bóp
-   nhỏ bố cục dọc lại:
-
-     · vòng tròn biến mất — hình tròn ăn hết chiều cao vốn đã ít
-     · con số phóng to hết cỡ theo vh, đọc được từ cuối phòng
-     · chữ dồn về mép trái, thanh tiến độ của pha thay chỗ vòng tròn
-     · nút điều khiển dạt sang cột phải, không tranh chỗ với con số
-   ========================================================================== */
-@media (orientation:landscape) and (max-height:560px){
-  #timer{
-    display:grid; grid-template-columns:1.15fr 1fr; grid-template-rows:auto 1fr;
-    column-gap:28px; align-items:center;
-    max-width:none; padding:calc(10px + var(--sat)) max(20px, env(safe-area-inset-right))
-      calc(12px + var(--sab)) max(20px, env(safe-area-inset-left));
-  }
-  #timerTop{grid-column:1 / -1; align-self:start;}
-  #timerMain{align-items:stretch !important; justify-content:center; gap:12px !important;}
-  #timerFoot{gap:16px !important;}
-
-  /* Vòng tròn nhường chỗ: khung co lại theo nội dung, chỉ còn phần chữ.
-     justify-content phải đổi luôn — .ring-box vốn căn giữa cho vừa lòng vòng
-     tròn; để nguyên thì cụm chữ trôi vào giữa cột trong khi thanh pha bám mép
-     trái, hai thứ lệch nhau trông y như lỗi. */
-  .ring-box{width:auto; height:auto; justify-content:flex-start;}
-  .ring-box > svg.ring-progress{display:none;}
-  .ring-txt{align-items:flex-start; text-align:left; padding:0;}
-  #phaseRail{display:block;}
-
-  #phaseLabel{font-size:15px; letter-spacing:.28em;}
-  #phaseSub{font-size:13px;}
-  #big{font-size:min(40vh,190px); margin:2px 0;}
-  #big[data-wide="1"]{font-size:min(26vh,124px);}
-  #repset{font-size:16px;}
-  #nextLine{font-size:13px;}
-  .done-title{font-size:20px;}
-
-  #mainBtn{width:70px; height:70px;}
-  .b56{width:48px; height:48px;}
-  .ctrl span{font-size:11px;}
-
-  /* Thẻ Live Activity cũng rụng bớt chữ khi bề ngang eo hẹp — đúng tinh thần
-     khung minimal của Dynamic Island lúc xoay ngang. */
-  .act-lead i{display:none;}
-  .act-count{font-size:23px;}
-  .act-grid{gap:8px;}
-}

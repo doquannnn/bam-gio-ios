@@ -84,15 +84,6 @@ export function createStore(prefs) {
   }
 
   /**
-   * Bật/tắt thẻ Live Activity ở màn hình khoá (Media Session — xem live.js).
-   * @param {boolean} v
-   */
-  function setLiveActivity(v) {
-    if (state.liveActivity === v) return;
-    commit({ ...state, liveActivity: v });
-  }
-
-  /**
    * @param {Function} fn
    * @returns {() => void} hàm huỷ đăng ký
    */
@@ -104,14 +95,5 @@ export function createStore(prefs) {
     };
   }
 
-  return {
-    get,
-    setSetting,
-    bumpSetting,
-    setMuted,
-    setKeepAwake,
-    setMixAudio,
-    setLiveActivity,
-    subscribe,
-  };
+  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, setMixAudio, subscribe };
 }

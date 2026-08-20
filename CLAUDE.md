@@ -18,11 +18,9 @@ src/                      ← SỬA Ở ĐÂY, luôn luôn
   index.html              ← khung trang; 2 mốc /* @inject:styles */ và /* @inject:script */
   styles.css
   js/
-    app.js                ← điểm vào, nối store + engine + audio + wake + live + views
+    app.js                ← điểm vào, nối store + engine + audio + wake + views
     engine.js             ← máy trạng thái bộ đếm — thuần, không DOM, đồng hồ tiêm vào
     schedule.js           ← dựng danh sách pha từ cài đặt — thuần
-    activity.js           ← Live Activity: snapshot → các khung hiển thị — thuần
-    live.js               ← đẩy buổi tập ra màn hình khoá qua Media Session
     format.js             ← định dạng thời gian — thuần
     store.js              ← state cài đặt + phát sự kiện
     prefs.js              ← đọc/ghi localStorage (kho lưu tiêm vào)
@@ -30,7 +28,6 @@ src/                      ← SỬA Ở ĐÂY, luôn luôn
     wake-video.js         ← ⚠️ do máy sinh, xem scripts/make-wake-video.mjs
     audio.js theme.js icons.js dom.js
     views/                ← chỉ vẽ; không giữ state buổi tập
-      settings-view.js timer-view.js activity-view.js timeline.js
 public/                   ← ⚠️ THƯ MỤC DEPLOY, index.html DO MÁY SINH RA
   index.html              ← đừng sửa tay, build sẽ ghi đè
   sw.js manifest.webmanifest icon-*.png favicon-32.png
@@ -133,68 +130,6 @@ công tắc **"Nghe nhạc app khác"** (`mixAudio`, mặc định BẬT) quyế
   session), nên `app.js` gọi ngay lúc mở app: mở app không được cắt nhạc đang phát.
 - Video giữ màn hình sáng không phá chuyện này: nó `muted` và bản thân file không có
   audio track nào, nên WebKit xếp nó là media câm và không giành audio session.
-
-### Live Activity
-
-Buổi tập **không chết** khi rời màn hình đếm giờ. Bấm "Cài đặt" giữa hiệp thì
-engine chạy tiếp, và nó hiện lên thành thẻ ở đầu màn hình cài đặt. Bản trước
-reset engine ngay lúc rời màn hình — chỉ muốn liếc lại số giây nghỉ thôi cũng
-mất trắng buổi tập.
-
-Hệ quả phải nhớ khi sửa:
-
-- `isLiveStatus()` trong `activity.js` là **nguồn sự thật duy nhất** cho câu hỏi
-  "có buổi tập nào đáng giữ không". `app.js` dùng nó để quyết định rời màn hình
-  có được reset engine hay không, thẻ dùng nó để quyết định hiện hay ẩn. Hai chỗ
-  lệch nhau là ra cảnh buổi tập bị xoá mà thẻ vẫn còn đó. Có test canh
-  (`tests/activity.test.mjs`).
-- `syncWake()` **cố ý không hỏi đang ở màn hình nào**. Buổi tập vẫn đếm và vẫn
-  sắp bíp khi ta đứng ở màn hình cài đặt, nên màn hình vẫn phải sáng.
-- Nút lớn dưới màn hình cài đặt đổi thành "Quay lại buổi tập" khi có buổi đang
-  chạy. Muốn bắt đầu buổi mới thì bấm "Kết thúc" trên thẻ trước — cố ý, để không
-  ai lỡ tay xoá mất buổi đang dở.
-- `activityKey()` **không được** chứa `progress`. Vòng vẽ chạy 10 lần/giây mà chữ
-  chỉ đổi 1 lần/giây; nhét tiến độ vào chữ ký là cái cổng chặn thành vô dụng.
-
-### Màn hình khoá — Media Session, KHÔNG phải Live Activity thật
-
-Live Activity của iOS là ActivityKit, và ActivityKit **chỉ mở cho app native**.
-iOS 27 có mở rộng thêm (Dynamic Island hiện cả khi xoay ngang, khung StandBy
-phóng 200%, khung `.small` cho Apple Watch và CarPlay) nhưng không có mẩu API nào
-cho web — Safari 27 không hề nhắc tới. PWA thêm vào home screen **không tạo được
-Live Activity**. Đừng mất thì giờ đi tìm cờ ẩn.
-
-Thứ web làm được là Media Session: thẻ Now Playing ở màn hình khoá / Control
-Center, kèm thanh tiến độ tự chạy và nút điều khiển. Công tắc **"Điều khiển ở màn
-hình khoá"** (`liveActivity`, mặc định **TẮT**) bật/tắt nó.
-
-Ràng buộc thật, đã nói thẳng trong hint ở màn hình cài đặt:
-
-- Thẻ chỉ hiện khi trang đang **giữ audio session**. Bật "Nghe nhạc app khác" ⇒
-  session là AmbientSound ⇒ iOS cố tình không dựng thẻ. Hai công tắc loại trừ
-  nhau, đừng im lặng che đi.
-- Kể cả không hiện thẻ, `setActionHandler` vẫn có giá trị: bóp cuống AirPods là
-  tạm dừng được bộ đếm.
-- `setPositionState()` rất khó tính — `duration > 0`, `position ≤ duration`,
-  `playbackRate ≠ 0` (kể cả lúc tạm dừng). Sai là ném `TypeError`. Kẹp biên
-  trước, đừng để nó ném.
-- Ảnh bìa chỉ vẽ lại khi **đổi pha**, và cố ý không vẽ đồng hồ vào: vẽ số vào là
-  số đứng yên và sai ngay giây sau.
-- Chữ của thẻ cũng chỉ đổi khi đổi pha. Dựng lại `MediaMetadata` mỗi giây thì iOS
-  cho chữ nhấp nháy và chạy chữ như đổi bài hát; phần nhúc nhích để thanh tiến
-  độ lo.
-
-### Xoay ngang — khung kiểu StandBy
-
-iOS 27 cho Live Activity hiện trong StandBy (điện thoại sạc, đặt nằm ngang) và
-phóng khung Lock Screen tới 200%. Điện thoại dựng cạnh tường phòng gym là đúng
-cảnh đó, nên xoay ngang **đổi hẳn bố cục** chứ không bóp nhỏ bố cục dọc: giấu
-vòng tròn, phóng con số theo `vh`, thanh `#phaseRail` thay chỗ vòng tròn, nút
-dạt sang cột phải. Toàn bộ nằm trong một media query ở cuối `styles.css`.
-
-**Cỡ chữ của `#big` phải nằm trong CSS, không được gán bằng `style.fontSize`.**
-Style nội tuyến thắng mọi media query ⇒ khoá chết bố cục xoay ngang. `timer-view.js`
-chỉ bật cờ `data-wide`. Có test canh.
 
 ### Layout iPhone
 Dùng `env(safe-area-inset-*)` và `100dvh`. `apple-mobile-web-app-status-bar-style` là
