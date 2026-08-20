@@ -15,7 +15,7 @@ export const STORAGE_KEY = 'bamgio.v1';
 
 /**
  * @typedef {import('./schedule.js').Config} Config
- * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean}} Prefs
+ * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean, liveActivity:boolean}} Prefs
  * @typedef {{getItem(k:string):string|null, setItem(k:string,v:string):void}} StorageLike
  */
 
@@ -59,6 +59,9 @@ export function createPrefs(storage) {
       keepAwake: o.keepAwake !== false,
       // Mặc định BẬT trộn tiếng: mở app không được phép cắt nhạc đang nghe.
       mixAudio: o.mixAudio !== false,
+      // Mặc định TẮT thẻ màn hình khoá: bật lên là giành chỗ Now Playing của
+      // app nhạc, và nút tai nghe cũng đổi chủ. Phải do người dùng tự chọn.
+      liveActivity: o.liveActivity === true,
     };
   }
 
@@ -76,6 +79,7 @@ export function createPrefs(storage) {
           muted: prefs.muted === true,
           keepAwake: prefs.keepAwake !== false,
           mixAudio: prefs.mixAudio !== false,
+          liveActivity: prefs.liveActivity === true,
         })
       );
       return true;

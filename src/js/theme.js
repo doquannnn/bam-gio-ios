@@ -88,7 +88,25 @@ export function describeNext(phase) {
  * @returns {string}
  */
 export function describeRepSet(phase, nextPhase, cfg) {
-  if (!phase || !cfg) return '';
-  const p = phase.type === PHASE.WORK ? phase : nextPhase || phase;
+  const p = countedPhase(phase, nextPhase);
+  if (!p || !cfg) return '';
   return `Rep ${p.rep}/${cfg.reps} · Hiệp ${p.set}/${cfg.sets}`;
+}
+
+/**
+ * Pha mang con số rep/hiệp đáng hiện lên màn hình — xem lời giải thích dài ở
+ * describeRepSet ngay trên.
+ *
+ * Tách ra thành hàm riêng vì có hơn một chỗ cần đúng con số ấy (thẻ Live
+ * Activity hiện bản rút gọn "1/3 · 2/4" cho vừa khung hẹp). Chép luật này ra
+ * chỗ thứ hai là sớm muộn hai chỗ lệch nhau — đúng cái bẫy mà lời chú thích
+ * kia sinh ra để cảnh báo.
+ *
+ * @param {{type:string, rep:number, set:number}|null} phase
+ * @param {{type:string, rep:number, set:number}|null} nextPhase
+ * @returns {{type:string, rep:number, set:number}|null}
+ */
+export function countedPhase(phase, nextPhase) {
+  if (!phase) return null;
+  return phase.type === PHASE.WORK ? phase : nextPhase || phase;
 }

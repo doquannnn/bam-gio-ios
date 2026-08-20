@@ -12,6 +12,7 @@ test('kho rỗng thì trả cài đặt mặc định', () => {
   assert.equal(p.muted, false);
   assert.equal(p.keepAwake, true, 'giữ màn hình sáng phải BẬT sẵn');
   assert.equal(p.mixAudio, true, 'mở app không được cắt nhạc app khác');
+  assert.equal(p.liveActivity, false, 'thẻ màn hình khoá phải TẮT sẵn');
 });
 
 test('JSON hỏng thì rơi về mặc định thay vì ném lỗi', () => {
@@ -69,6 +70,35 @@ test('muted chỉ bật khi đúng bằng true', () => {
   assert.equal(weird.load().muted, false);
 });
 
+test('liveActivity chỉ bật khi được ghi rõ là true', () => {
+  // Ngược chiều mặc định với mixAudio/keepAwake: bật thẻ màn hình khoá là
+  // giành chỗ Now Playing của app nhạc, không được tự tiện làm hộ người dùng.
+  const on = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ liveActivity: true }) }));
+  const off = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ liveActivity: false }) }));
+  const missing = createPrefs(fakeStorage({ [STORAGE_KEY]: '{}' }));
+  const junk = createPrefs(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ liveActivity: 'có' }) }));
+
+  assert.equal(on.load().liveActivity, true);
+  assert.equal(off.load().liveActivity, false);
+  assert.equal(missing.load().liveActivity, false);
+  assert.equal(junk.load().liveActivity, false, 'giá trị lạ phải về false');
+});
+
+test('cài đặt cũ chưa từng biết tới liveActivity vẫn đọc được', () => {
+  // Người đang dùng bản trước sẽ có sẵn một bản ghi thiếu khoá này.
+  const prefs = createPrefs(
+    fakeStorage({
+      [STORAGE_KEY]: JSON.stringify({ reps: 4, muted: true, keepAwake: false, mixAudio: false }),
+    })
+  );
+  const p = prefs.load();
+  assert.equal(p.settings.reps, 4);
+  assert.equal(p.muted, true);
+  assert.equal(p.keepAwake, false);
+  assert.equal(p.mixAudio, false);
+  assert.equal(p.liveActivity, false);
+});
+
 test('ghi rồi đọc lại ra đúng những gì đã ghi', () => {
   const store = fakeStorage();
   const prefs = createPrefs(store);
@@ -77,6 +107,7 @@ test('ghi rồi đọc lại ra đúng những gì đã ghi', () => {
     muted: true,
     keepAwake: false,
     mixAudio: false,
+    liveActivity: true,
   };
   assert.equal(prefs.save(written), true);
   const read = prefs.load();
@@ -85,6 +116,7 @@ test('ghi rồi đọc lại ra đúng những gì đã ghi', () => {
   assert.equal(read.muted, true);
   assert.equal(read.keepAwake, false);
   assert.equal(read.mixAudio, false);
+  assert.equal(read.liveActivity, true);
 });
 
 test('ghi cũng kẹp giá trị, không cho rác xuống đĩa', () => {

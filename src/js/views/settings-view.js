@@ -120,11 +120,12 @@ export function createSettingsView(deps) {
   function wireSwitches() {
     wireSwitch('wakeSw', () => store.setKeepAwake(!store.get().keepAwake));
     wireSwitch('mixSw', () => store.setMixAudio(!store.get().mixAudio));
+    wireSwitch('liveSw', () => store.setLiveActivity(!store.get().liveActivity));
   }
 
   /** Vẽ lại toàn bộ màn hình cài đặt theo kho. */
   function render() {
-    const { settings, keepAwake, mixAudio } = store.get();
+    const { settings, keepAwake, mixAudio, liveActivity } = store.get();
 
     for (const key of Object.keys(inputs)) {
       const want = String(settings[key]);
@@ -151,6 +152,18 @@ export function createSettingsView(deps) {
     byId('mixHint').textContent = mixAudio
       ? 'Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent'
       : 'Đang tắt — bíp kêu cả khi gạt Silent, nhưng nhạc app khác bị dừng';
+
+    // Cũng nói thẳng nốt cái ràng buộc của thẻ màn hình khoá: iOS chỉ dựng thẻ
+    // Now Playing cho trang đang GIỮ audio session, mà giữ session thì lại
+    // đúng là lúc công tắc trộn tiếng ở trên đang tắt. Hai thứ loại trừ nhau
+    // (xem live.js) — im lặng để người ta bật lên rồi thắc mắc "sao không
+    // thấy gì" là tệ hơn nhiều.
+    byId('liveSw').setAttribute('aria-checked', liveActivity ? 'true' : 'false');
+    byId('liveHint').textContent = !liveActivity
+      ? 'Đang tắt — màn hình khoá giữ nguyên điều khiển nhạc của app khác'
+      : mixAudio
+        ? 'Nút tai nghe tạm dừng được; muốn hiện hẳn ở màn hình khoá thì tắt "Nghe nhạc app khác"'
+        : 'Hiện buổi tập ở màn hình khoá & Control Center, nút tai nghe tạm dừng được';
   }
 
   function mount() {

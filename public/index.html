@@ -131,7 +131,7 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 .wake-pill.off{color:var(--amber); border-color:rgba(251,191,36,.3); background:rgba(251,191,36,.08);}
 
 .ring-box{position:relative; display:flex; align-items:center; justify-content:center;
-  width:min(78vw,320px); height:min(78vw,320px);}
+  width:min(78vw,68vh,320px); height:min(78vw,68vh,320px);}
 
 /* CHỈ vòng tròn tiến độ mới được trải kín khung và xoay -90deg.
    Selector phải nhắm đúng `> svg.ring-progress`: viết `.ring-box svg` là tóm
@@ -147,9 +147,21 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 
 #phaseLabel{font-size:13px; font-weight:700; letter-spacing:.32em; padding-left:.32em;}
 #phaseSub{font-size:12px; color:var(--dim2);}
-#big{font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:4px 0;}
+/* Cỡ chữ nằm ở ĐÂY chứ không phải style nội tuyến do JS gán: style nội tuyến
+   thắng mọi media query, mà bố cục xoay ngang thì bắt buộc phải chỉnh lại cỡ.
+   timer-view.js chỉ bật cờ data-wide khi số có phần phút. */
+#big{font-weight:700; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:4px 0;
+  font-size:96px;}
+#big[data-wide="1"]{font-size:62px;}
 #repset{font-size:14px; font-weight:500; color:var(--dim3); font-variant-numeric:tabular-nums;}
 #nextLine{font-size:14px; color:var(--dim);}
+
+/* Thanh tiến độ của riêng pha đang chạy. Dọc màn hình thì vòng tròn đã nói
+   đủ nên nó ẩn đi; xoay ngang mới bật lên thay chỗ vòng tròn. */
+#phaseRail{display:none; width:100%; height:8px; border-radius:999px; overflow:hidden;
+  background:rgba(255,255,255,.09);}
+#phaseRail i{display:block; height:100%; border-radius:999px; background:currentColor;
+  transition:width .12s linear;}
 
 .ctrl{display:flex; flex-direction:column; align-items:center; gap:4px;}
 .ctrl span{font-size:12px; color:var(--dim);}
@@ -171,6 +183,132 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 /* Video 1px giữ màn hình sáng. Không được display:none — iOS sẽ không tính là
    đang phát và màn hình vẫn ngủ. Phải còn trong layout, chỉ là bé và mờ. */
 #keepVid{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.005;pointer-events:none;z-index:-1;}
+
+/* ============================================================================
+   THẺ LIVE ACTIVITY
+
+   Buổi tập vẫn chạy khi ta quay về màn hình cài đặt, và cái đảo này là chỗ nó
+   hiện ra. Mượn đúng cách iOS 26/27 chia khung: compact (thanh pill) là mặc
+   định, chạm vào thì mở ra expanded. Xoay ngang / màn hẹp thì rụng chữ về gần
+   khung minimal — bên iOS 27 chỗ đó gọi là isDynamicIslandLimitedInWidth.
+
+   `--act` là màu của pha đang chạy, activity-view.js gán vào .act-card.
+   ========================================================================== */
+.act{position:sticky; top:calc(var(--sat) + 6px); z-index:4; margin-bottom:18px;}
+.act-card{
+  --act:var(--green); --act-dim:rgba(52,211,153,0.13);
+  border-radius:22px; overflow:hidden;
+  background:rgba(18,20,26,.86);
+  -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid color-mix(in srgb, var(--act) 34%, transparent);
+  box-shadow:0 10px 34px rgba(0,0,0,.5), 0 0 0 6px var(--act-dim);
+  transition:border-color .4s ease, box-shadow .4s ease;
+}
+.act-card.paused{opacity:.82;}
+.act-card.urgent{box-shadow:0 10px 34px rgba(0,0,0,.5), 0 0 0 9px var(--act-dim);}
+
+.act-pill{
+  display:flex; align-items:center; gap:11px; width:100%; padding:13px 15px;
+  text-align:left; transition:transform .1s ease;
+}
+.act-pill:active{transform:scale(.985);}
+.act-dot{
+  width:11px; height:11px; border-radius:999px; flex-shrink:0;
+  background:var(--act); box-shadow:0 0 12px var(--act);
+}
+.act-card.urgent .act-dot{animation:actBlink .8s ease-in-out infinite;}
+.act-lead{min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;}
+.act-lead b{
+  font-size:12px; font-weight:700; letter-spacing:.18em; color:var(--act);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.act-lead i{
+  font-style:normal; font-size:12px; color:var(--dim3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.act-count{font-size:27px; font-weight:700; letter-spacing:-.02em; color:#FAFAFA; flex-shrink:0;}
+.act-chev{display:flex; color:var(--dim); flex-shrink:0; transition:transform .25s ease;}
+
+.act-rail{height:3px; background:rgba(255,255,255,.08);}
+.act-rail i{display:block; height:100%; background:var(--act); transition:width .12s linear;}
+
+.act-exp{padding:14px 15px 15px; border-top:1px solid rgba(255,255,255,.06);}
+.act-grid{display:flex; gap:12px; margin-bottom:13px;}
+.act-grid > div{flex:1; min-width:0;}
+.act-grid span{display:block; font-size:10px; font-weight:600; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--dim); margin-bottom:3px;}
+.act-grid b{display:block; font-size:13px; font-weight:600; color:var(--fg2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+.act-btns{display:flex; gap:8px;}
+.act-btn{
+  flex:1; min-width:0; height:46px; border-radius:13px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  background:var(--btn); border:1px solid var(--btn-bd); color:var(--fg2);
+  font-size:10px; font-weight:600; transition:transform .1s ease;
+}
+.act-btn span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+.act-btn:active{transform:scale(.94);}
+.act-btn-go{background:var(--act); border-color:transparent; color:#08131A;}
+
+@keyframes actBlink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* Trình duyệt chưa có color-mix (Safari cũ) vẫn phải ra viền tử tế. */
+@supports not (color: color-mix(in srgb, red 50%, blue)){
+  .act-card{border-color:rgba(255,255,255,.14);}
+}
+
+/* ============================================================================
+   XOAY NGANG — khung kiểu StandBy
+
+   iOS 27 cho Live Activity hiện trong StandBy (điện thoại sạc, đặt nằm ngang)
+   và phóng khung Lock Screen lên tới 200%. Điện thoại dựng cạnh tường phòng
+   gym là đúng cảnh đó, nên xoay ngang là đổi hẳn bố cục chứ không phải bóp
+   nhỏ bố cục dọc lại:
+
+     · vòng tròn biến mất — hình tròn ăn hết chiều cao vốn đã ít
+     · con số phóng to hết cỡ theo vh, đọc được từ cuối phòng
+     · chữ dồn về mép trái, thanh tiến độ của pha thay chỗ vòng tròn
+     · nút điều khiển dạt sang cột phải, không tranh chỗ với con số
+   ========================================================================== */
+@media (orientation:landscape) and (max-height:560px){
+  #timer{
+    display:grid; grid-template-columns:1.15fr 1fr; grid-template-rows:auto 1fr;
+    column-gap:28px; align-items:center;
+    max-width:none; padding:calc(10px + var(--sat)) max(20px, env(safe-area-inset-right))
+      calc(12px + var(--sab)) max(20px, env(safe-area-inset-left));
+  }
+  #timerTop{grid-column:1 / -1; align-self:start;}
+  #timerMain{align-items:stretch !important; justify-content:center; gap:12px !important;}
+  #timerFoot{gap:16px !important;}
+
+  /* Vòng tròn nhường chỗ: khung co lại theo nội dung, chỉ còn phần chữ.
+     justify-content phải đổi luôn — .ring-box vốn căn giữa cho vừa lòng vòng
+     tròn; để nguyên thì cụm chữ trôi vào giữa cột trong khi thanh pha bám mép
+     trái, hai thứ lệch nhau trông y như lỗi. */
+  .ring-box{width:auto; height:auto; justify-content:flex-start;}
+  .ring-box > svg.ring-progress{display:none;}
+  .ring-txt{align-items:flex-start; text-align:left; padding:0;}
+  #phaseRail{display:block;}
+
+  #phaseLabel{font-size:15px; letter-spacing:.28em;}
+  #phaseSub{font-size:13px;}
+  #big{font-size:min(40vh,190px); margin:2px 0;}
+  #big[data-wide="1"]{font-size:min(26vh,124px);}
+  #repset{font-size:16px;}
+  #nextLine{font-size:13px;}
+  .done-title{font-size:20px;}
+
+  #mainBtn{width:70px; height:70px;}
+  .b56{width:48px; height:48px;}
+  .ctrl span{font-size:11px;}
+
+  /* Thẻ Live Activity cũng rụng bớt chữ khi bề ngang eo hẹp — đúng tinh thần
+     khung minimal của Dynamic Island lúc xoay ngang. */
+  .act-lead i{display:none;}
+  .act-count{font-size:23px;}
+  .act-grid{gap:8px;}
+}
 </style>
 </head>
 <body>
@@ -180,6 +318,10 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 
 <!-- ============ CÀI ĐẶT ============ -->
 <section id="settings" class="wrap">
+  <!-- Thẻ Live Activity: chỉ hiện khi có buổi tập đang chạy ở màn hình kia.
+       Nội dung do js/views/activity-view.js dựng. -->
+  <section id="activity" class="act hidden"></section>
+
   <div class="row between">
     <div class="row" style="gap:12px">
       <div class="brand-ico" id="brandIco"></div>
@@ -211,6 +353,13 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
       <span id="mixHint">Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent</span>
     </div>
     <div class="switch" id="mixSw" role="switch" aria-checked="true" tabindex="0"><i></i></div>
+  </div>
+  <div class="card field">
+    <div class="field-l">
+      <b>Điều khiển ở màn hình khoá</b>
+      <span id="liveHint">Hiện buổi tập ở màn hình khoá, bấm nút tai nghe để tạm dừng</span>
+    </div>
+    <div class="switch" id="liveSw" role="switch" aria-checked="false" tabindex="0"><i></i></div>
   </div>
 
   <div class="sec-label">Cấu trúc buổi tập</div>
@@ -244,7 +393,7 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
 
 <!-- ============ ĐẾM GIỜ ============ -->
 <section id="timer" class="wrap hidden">
-  <div class="row between">
+  <div class="row between" id="timerTop">
     <button class="pill" id="backBtn"></button>
     <div class="row" style="gap:8px">
       <div class="wake-pill hidden" id="wakePill"></div>
@@ -252,7 +401,7 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
     </div>
   </div>
 
-  <div class="col" style="flex:1;align-items:center;justify-content:center;gap:20px;animation:fadeUp .4s ease">
+  <div class="col" id="timerMain" style="flex:1;align-items:center;justify-content:center;gap:20px;animation:fadeUp .4s ease">
     <div class="ring-box">
       <!-- class="ring-progress" là bắt buộc: CSS chỉ xoay/trải kín đúng svg này,
            nhờ vậy icon cúp bên trong .ring-txt không bị phóng to và xoay ngang. -->
@@ -263,10 +412,13 @@ button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; -
       </svg>
       <div class="ring-txt" id="ringTxt"></div>
     </div>
+    <!-- Chỉ hiện khi xoay ngang: lúc đó vòng tròn bị giấu đi, thanh này gánh
+         vai trò báo tiến độ của pha. -->
+    <div id="phaseRail"><i></i></div>
     <div id="nextLine"></div>
   </div>
 
-  <div class="col" style="gap:20px">
+  <div class="col" id="timerFoot" style="gap:20px">
     <div>
       <div class="row between tnum" style="font-size:12px;color:var(--dim2);margin-bottom:8px">
         <span id="elapsedTxt"></span><span id="remainTxt"></span>
@@ -293,6 +445,249 @@ function __require(id) {
   return exports;
 }
 
+__def("js/activity.js", function (__exports, __require) {
+// @ts-check
+/**
+ * Live Activity — buổi tập được gói lại thành thứ hiển thị được ở NGOÀI màn
+ * hình đếm giờ.
+ *
+ * VÌ SAO CÓ FILE NÀY. iOS 26/27 dựng Live Activity theo đúng một khuôn: một
+ * `ContentState` duy nhất, rồi mỗi chỗ hiện một khung khác nhau — compact
+ * leading / compact trailing / minimal ở Dynamic Island, khung expanded khi
+ * chạm giữ, khung Lock Screen (iOS 27 phóng tới 200% khi vào StandBy), và
+ * khung `.small` cho Apple Watch với CarPlay. Cùng một dữ liệu, khác cách cắt.
+ *
+ * Ta không gọi được ActivityKit từ web (xem live.js), nhưng khuôn đó thì mượn
+ * được, và mượn xong app gọn hẳn: engine bắn ra snapshot, file này cắt sẵn
+ * từng mẩu chữ, view chỉ việc dán vào chỗ trống. Không có view nào phải tự
+ * nghĩ ra chuỗi hiển thị nữa.
+ *
+ * HÀM THUẦN — không DOM, không Date.now(), không đọc kho cài đặt. Vì thế
+ * tests/activity.test.mjs kiểm được từng khung mà không cần trình duyệt.
+ */
+
+const { STATUS, COUNTDOWN_FROM } = __require("js/engine.js");
+const { PHASE } = __require("js/schedule.js");
+const { fmt, fmtRemainMs } = __require("js/format.js");
+const { THEME, themeOf, describeNext, describeRepSet, countedPhase } = __require("js/theme.js");
+
+/**
+ * Nhãn ngắn cho khung compact leading của đảo — chỗ này hẹp nhất, chỉ vừa
+ * đúng vài ký tự.
+ */
+const SHORT_LABEL = Object.freeze({
+  [PHASE.PREP]: 'Sẵn sàng',
+  [PHASE.WORK]: 'Tập',
+  [PHASE.REST_SET]: 'Nghỉ hiệp',
+  [PHASE.REST_REP]: 'Nghỉ rep',
+});
+
+/**
+ * Trạng thái này có đáng giữ lại và hiện ra ngoài không.
+ *
+ * NGUỒN SỰ THẬT DUY NHẤT cho câu hỏi đó. app.js dựa vào đúng hàm này để quyết
+ * định rời màn hình đếm giờ có được phép xoá buổi tập hay không; thẻ Live
+ * Activity cũng dựa vào nó để quyết định hiện hay ẩn. Hai chỗ mà lệch nhau là
+ * ra cảnh buổi tập bị xoá trong khi thẻ vẫn đang hiện — hoặc ngược lại.
+ *
+ * READY là trạng thái duy nhất không có gì để giữ: chưa bấm gì, hoặc vừa bị
+ * đặt lại về mốc 0.
+ *
+ * @param {string} status
+ * @returns {boolean}
+ */
+function isLiveStatus(status) {
+  return (
+    status === STATUS.RUNNING || status === STATUS.PAUSED || status === STATUS.DONE
+  );
+}
+
+/**
+ * @typedef {object} Activity
+ * @property {boolean} live       có buổi tập nào đáng hiện ra ngoài không
+ * @property {string} status      STATUS.* của engine
+ * @property {string} kind        loại pha, hoặc 'done' khi xong
+ * @property {boolean} paused
+ * @property {boolean} done
+ * @property {boolean} urgent     đang trong 3 giây cuối của pha
+ * @property {string} color       màu chủ đạo của pha
+ * @property {string} dim         bản mờ của màu đó, dùng làm nền
+ * @property {string} title       'TẬP' · 'NGHỈ' · 'HOÀN THÀNH'
+ * @property {string} short       'Tập' · 'Nghỉ hiệp' — bản ngắn cho chỗ hẹp
+ * @property {string} subtitle    'Cố lên!' · 'Nghỉ giữa hiệp'
+ * @property {string} counter     '0:24' — đồng hồ của pha, luôn có dấu hai chấm
+ * @property {string} minimal     '24' — bản ngắn nhất, cho khung minimal
+ * @property {string} repset      'Rep 2/3 · Hiệp 3/4'
+ * @property {string} repsetShort '2/3 · 3/4' — cho ô hẹp đã có nhãn riêng ở trên
+ * @property {string} next        'Nghỉ giữa hiệp' — mô tả pha kế tiếp
+ * @property {string} nextShort   'Tập' — bản một hai từ, cho ô hẹp
+ * @property {string} sessionLeft '12:30' — còn lại của CẢ buổi
+ * @property {string} sessionDone '3:10' — đã qua của cả buổi
+ * @property {number} progress    0..1 phần ĐÃ QUA của pha (thanh chạy đầy dần)
+ * @property {number} sessionProgress 0..1 phần đã qua của cả buổi
+ */
+
+/**
+ * Cắt snapshot của engine thành các khung hiển thị.
+ *
+ * Nhận cả `null` (chưa nạp lịch) để chỗ gọi khỏi phải tự canh — trả về một
+ * activity "chết" với `live: false`.
+ *
+ * @param {import('./engine.js').EngineSnapshot|null} snap
+ * @returns {Activity}
+ */
+function buildActivity(snap) {
+  if (!snap) return deadActivity();
+
+  const done = snap.status === STATUS.DONE;
+  const paused = snap.status === STATUS.PAUSED;
+  const theme = done ? THEME.done : themeOf(snap.phase);
+  const kind = done ? 'done' : snap.phase ? snap.phase.type : PHASE.WORK;
+
+  // Giây còn lại làm tròn LÊN, khớp với con số lớn giữa vòng tròn: còn 0,2s
+  // thì cả hai chỗ vẫn phải hiện 1.
+  const secLeft = Math.ceil(Math.max(0, snap.phaseRemainMs) / 1000);
+  const urgent =
+    snap.status === STATUS.RUNNING && secLeft >= 1 && secLeft <= COUNTDOWN_FROM;
+
+  return {
+    live: isLiveStatus(snap.status),
+    status: snap.status,
+    kind,
+    paused,
+    done,
+    urgent,
+    color: theme.color,
+    dim: theme.dim,
+    title: theme.label,
+    short: done ? 'Xong' : SHORT_LABEL[kind] || theme.label,
+    subtitle: done ? summarize(snap) : theme.sub || '',
+    counter: done ? fmt(snap.totalMs / 1000) : fmtRemainMs(snap.phaseRemainMs),
+    minimal: done ? '✓' : secLeft < 60 ? String(secLeft) : fmt(secLeft),
+    repset: done ? '' : describeRepSet(snap.phase, snap.nextPhase, snap.cfg),
+    repsetShort: done ? '' : shortRepSet(snap.phase, snap.nextPhase, snap.cfg),
+    next: done ? '' : describeNext(snap.nextPhase),
+    nextShort: done ? '' : shortNext(snap.nextPhase),
+    sessionLeft: fmtRemainMs(snap.totalRemainMs),
+    sessionDone: fmt(snap.elapsedMs / 1000),
+    // engine trả `phaseFraction` là phần CÒN LẠI (vòng tròn vơi dần). Thanh
+    // của Live Activity thì đầy dần như ProgressView của iOS, nên lật lại.
+    progress: done ? 1 : clamp01(1 - snap.phaseFraction),
+    sessionProgress: done ? 1 : clamp01(snap.totalFraction),
+  };
+}
+
+/**
+ * Activity rỗng — dùng khi chưa có lịch tập nào. Vẫn đủ mọi khoá để view
+ * không phải kiểm tra null ở từng chỗ.
+ * @returns {Activity}
+ */
+function deadActivity() {
+  const theme = THEME[PHASE.WORK];
+  return {
+    live: false,
+    status: STATUS.READY,
+    kind: PHASE.WORK,
+    paused: false,
+    done: false,
+    urgent: false,
+    color: theme.color,
+    dim: theme.dim,
+    title: theme.label,
+    short: SHORT_LABEL[PHASE.WORK],
+    subtitle: '',
+    counter: '0:00',
+    minimal: '0',
+    repset: '',
+    repsetShort: '',
+    next: '',
+    nextShort: '',
+    sessionLeft: '0:00',
+    sessionDone: '0:00',
+    progress: 0,
+    sessionProgress: 0,
+  };
+}
+
+/**
+ * Chữ ký của những gì NHÌN THẤY được. Vòng vẽ chạy 10 lần/giây nhưng chữ chỉ
+ * đổi mỗi giây, nên view so chữ ký trước rồi mới đụng vào DOM.
+ *
+ * Cố tình BỎ `progress` ra ngoài: thanh tiến độ phải chạy mượt từng nhịp, và
+ * ghi một thuộc tính `width` thì rẻ hơn nhiều so với việc dựng lại chữ.
+ *
+ * @param {Activity} a
+ * @returns {string}
+ */
+function activityKey(a) {
+  return [
+    a.live ? '1' : '0',
+    a.status,
+    a.kind,
+    a.paused ? 'p' : '-',
+    a.urgent ? 'u' : '-',
+    a.counter,
+    a.repset,
+    a.next,
+    a.sessionLeft,
+  ].join('|');
+}
+
+/**
+ * '2/3 · 3/4' — bỏ hai chữ "Rep" và "Hiệp" vì khung expanded của thẻ đã có
+ * nhãn "REP · HIỆP" ngay bên trên rồi. Trên iPhone hẹp, bản đầy đủ bị cắt cụt
+ * thành "Rep 1/3 · Hiệp…", mất đúng con số cần đọc.
+ *
+ * Con số lấy qua countedPhase() của theme.js chứ không tự tính lại: luật "pha
+ * nghỉ thì đếm theo hiệp SẮP tới" chỉ được phép nằm ở một chỗ.
+ *
+ * @param {{type:string, rep:number, set:number}|null} phase
+ * @param {{type:string, rep:number, set:number}|null} nextPhase
+ * @param {{reps:number, sets:number}|null} cfg
+ * @returns {string}
+ */
+function shortRepSet(phase, nextPhase, cfg) {
+  const p = countedPhase(phase, nextPhase);
+  if (!p || !cfg) return '';
+  return `${p.rep}/${cfg.reps} · ${p.set}/${cfg.sets}`;
+}
+
+/**
+ * Pha kế tiếp gói trong một hai từ. Bản đầy đủ ("Tập · Rep 1 · Hiệp 1") lặp
+ * lại đúng con số đã có ở ô ngay bên cạnh, mà lại dài gấp ba.
+ *
+ * @param {{type:string}|null} phase
+ * @returns {string}
+ */
+function shortNext(phase) {
+  if (!phase) return 'Kết thúc';
+  return SHORT_LABEL[phase.type] || '';
+}
+
+/**
+ * Câu tổng kết lúc xong buổi tập: "12 hiệp · 8:30".
+ * @param {import('./engine.js').EngineSnapshot} snap
+ * @returns {string}
+ */
+function summarize(snap) {
+  const cfg = snap.cfg;
+  const sets = cfg ? cfg.reps * cfg.sets : 0;
+  return `${sets} hiệp · ${fmt(snap.totalMs / 1000)}`;
+}
+
+/**
+ * @param {number} v
+ * @returns {number}
+ */
+function clamp01(v) {
+  if (!Number.isFinite(v)) return 0;
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+
+Object.assign(__exports, { SHORT_LABEL: SHORT_LABEL, isLiveStatus: isLiveStatus, buildActivity: buildActivity, deadActivity: deadActivity, activityKey: activityKey });
+});
+
 __def("js/app.js", function (__exports, __require) {
 // @ts-check
 /**
@@ -311,8 +706,11 @@ const { createEngine, STATUS } = __require("js/engine.js");
 const { createAudio } = __require("js/audio.js");
 const { createWakeSaver } = __require("js/wake.js");
 const { THEME } = __require("js/theme.js");
+const { buildActivity, isLiveStatus } = __require("js/activity.js");
+const { createLiveSurface } = __require("js/live.js");
 const { createSettingsView } = __require("js/views/settings-view.js");
 const { createTimerView } = __require("js/views/timer-view.js");
+const { createActivityView } = __require("js/views/activity-view.js");
 
 /** Nhịp vẽ. Không phải nhịp đếm — giờ luôn tính lại từ Date.now(). */
 const TICK_MS = 100;
@@ -343,11 +741,18 @@ function boot() {
     video: byId('keepVid'),
     onChange: () => paintWakeBadge(),
   });
+  // Thẻ ở màn hình khoá / Control Center. Không hỗ trợ thì mọi lời gọi thành
+  // vô hại, nên không cần rào if ở chỗ dùng.
+  const live = createLiveSurface({});
 
   /** @type {any} */
   let loop = null;
   /** 'settings' | 'timer' */
   let screen = 'settings';
+  /** Màu nền mờ đang vẽ, để khỏi ghi lại #glow mỗi nhịp. */
+  let lastGlow = '';
+  /** 'live' | 'idle' — dạng hiện tại của nút lớn dưới màn hình cài đặt. */
+  let lastCtaKey = '';
 
   /* --------------------------- vòng lặp vẽ ---------------------------- */
 
@@ -362,22 +767,79 @@ function boot() {
     loop = null;
   }
 
+  /* --------------------------- buổi tập sống -------------------------- */
+
+  /**
+   * Có buổi tập nào đáng giữ lại không. Đây là bản lề của cả tính năng Live
+   * Activity: chỉ khi câu trả lời là "không" thì rời màn hình đếm giờ mới được
+   * phép xoá buổi tập đi.
+   *
+   * Hỏi activity.js chứ không tự so chuỗi ở đây — thẻ Live Activity cũng hỏi
+   * đúng hàm ấy để quyết định hiện hay ẩn, và hai chỗ này không được phép lệch.
+   */
+  function isLive() {
+    return isLiveStatus(engine.snapshot().status);
+  }
+
+  /** @param {string} dim màu mờ của pha */
+  function paintGlow(dim) {
+    if (dim === lastGlow) return;
+    lastGlow = dim;
+    byId('glow').style.background =
+      `radial-gradient(560px 380px at 50% 8%, ${dim}, transparent 70%)`;
+  }
+
   /* ------------------------- giữ màn hình sáng ------------------------ */
 
-  /** Bật/tắt theo đúng ý người dùng và trạng thái hiện tại. */
+  /**
+   * Bật/tắt theo đúng ý người dùng và trạng thái hiện tại.
+   *
+   * CỐ Ý không hỏi đang ở màn hình nào: buổi tập chạy tiếp khi ta quay về màn
+   * hình cài đặt, mà nó vẫn đang đếm và vẫn sắp bíp, nên màn hình vẫn phải sáng.
+   */
   function syncWake() {
-    const running = screen === 'timer' && engine.snapshot().status === STATUS.RUNNING;
+    const running = engine.snapshot().status === STATUS.RUNNING;
     if (running && store.get().keepAwake) wake.enable();
     else wake.disable();
     paintWakeBadge();
   }
 
   function paintWakeBadge() {
-    const running = screen === 'timer' && engine.snapshot().status === STATUS.RUNNING;
+    const running = engine.snapshot().status === STATUS.RUNNING;
     timerView.renderWakeBadge({
-      visible: running && store.get().keepAwake,
+      visible: screen === 'timer' && running && store.get().keepAwake,
       active: wake.status().active,
     });
+  }
+
+  /* --------------------------- thẻ Live Activity ---------------------- */
+
+  /** Đẩy trạng thái ra màn hình khoá. Không bật công tắc thì đây là no-op. */
+  function pushLive() {
+    const snap = engine.snapshot();
+    live.update(buildActivity(snap), {
+      elapsedMs: snap.elapsedMs,
+      totalMs: snap.totalMs,
+    });
+  }
+
+  /**
+   * Nút lớn dưới màn hình cài đặt đổi vai khi có buổi tập đang chạy: không còn
+   * là "Bắt đầu" (bấm vào là xoá mất buổi đang dở) mà là đường quay về nó.
+   * Muốn bắt đầu buổi mới thì bấm "Kết thúc" trên thẻ trước.
+   */
+  function paintStartCta() {
+    const key = isLive() ? 'live' : 'idle';
+    if (key === lastCtaKey) return;
+    lastCtaKey = key;
+    const btn = byId('startBtn');
+    if (key === 'live') {
+      btn.innerHTML = ICON.openUp(21) + '<span>Quay lại buổi tập</span>';
+      btn.onclick = goToTimer;
+    } else {
+      btn.innerHTML = ICON.play(22) + '<span>Bắt đầu</span>';
+      btn.onclick = startSession;
+    }
   }
 
   /* ---------------------------- hành động ----------------------------- */
@@ -427,24 +889,56 @@ function boot() {
   function goToTimer() {
     screen = 'timer';
     timerView.invalidate();
+    activityView.invalidate();
+    lastGlow = '';
     show(byId('settings'), false);
     show(byId('footer'), false);
     show(byId('timer'), true);
+    activityView.render(); // ẩn thẻ đi — màn hình đếm giờ đã là bản đầy đủ rồi
     timerView.render();
+    // Nhãn giữ-màn-hình-sáng sống trên màn hình đếm giờ nhưng wake.onChange thì
+    // bắn cả lúc ta đang đứng ở màn hình cài đặt — và lúc đó paintWakeBadge ẩn
+    // nó đi. Không vẽ lại ở đây thì quay về buổi tập đang chạy mà nhãn mất tiêu.
+    paintWakeBadge();
   }
 
+  /**
+   * Về màn hình cài đặt.
+   *
+   * KHÔNG còn reset engine khi buổi tập đang dở. Trước đây bấm "Cài đặt" giữa
+   * hiệp là mất trắng buổi tập — chỉ muốn liếc xem mình đặt bao nhiêu giây nghỉ
+   * thôi cũng phải làm lại từ đầu. Giờ buổi tập chạy tiếp và hiện lên thành thẻ
+   * Live Activity ở đầu màn hình; muốn dừng hẳn thì bấm "Kết thúc" trên thẻ.
+   */
   function goToSettings() {
-    stopLoop();
-    engine.reset();
     screen = 'settings';
-    wake.disable();
+    if (!isLive()) {
+      stopLoop();
+      engine.reset();
+      wake.disable();
+    }
     timerView.invalidate();
+    activityView.invalidate();
+    lastGlow = '';
     show(byId('timer'), false);
     show(byId('settings'), true);
     show(byId('footer'), true);
-    byId('glow').style.background =
-      `radial-gradient(560px 380px at 50% 8%, ${THEME.work.dim}, transparent 70%)`;
     settingsView.render();
+    paintSettingsScreen();
+  }
+
+  /** Phần màn hình cài đặt phụ thuộc buổi tập: thẻ, nền mờ, nút lớn. */
+  function paintSettingsScreen() {
+    const a = activityView.render();
+    paintGlow(a.live ? a.dim : THEME.work.dim);
+    paintStartCta();
+  }
+
+  /** Nút "Kết thúc" trên thẻ: dẹp buổi tập, trả màn hình cài đặt về bình thường. */
+  function endSession() {
+    engine.reset();
+    syncWake();
+    live.clear();
   }
 
   function toggleMute() {
@@ -478,6 +972,19 @@ function boot() {
       onBack: goToSettings,
     },
   });
+  const activityView = createActivityView({
+    engine,
+    // Thẻ chỉ có chỗ đứng ở màn hình cài đặt. Trên màn hình đếm giờ thì chính
+    // cái vòng tròn đã là bản đầy đủ nhất rồi, thêm thẻ nữa là thừa.
+    canShow: () => screen === 'settings',
+    actions: {
+      onPlay: play,
+      onPause: pause,
+      onSkip: skip,
+      onOpen: goToTimer,
+      onEnd: endSession,
+    },
+  });
 
   /* ------------------------- nối engine với UI ------------------------ */
 
@@ -493,14 +1000,34 @@ function boot() {
     if (snap.status === STATUS.RUNNING) startLoop();
     else stopLoop();
     if (screen === 'timer') timerView.render();
+    else paintSettingsScreen();
+    pushLive();
   });
 
   store.subscribe(() => {
     paintMute();
     // Lật công tắc "Nghe nhạc app khác" phải ăn ngay, kể cả giữa buổi tập.
     audio.applySession();
+    syncLive();
     settingsView.render();
     syncWake();
+  });
+
+  /** Công tắc "Điều khiển ở màn hình khoá" — bật thì dựng thẻ, tắt thì gỡ sạch. */
+  function syncLive() {
+    if (store.get().liveActivity) live.enable();
+    else live.disable();
+    pushLive();
+  }
+
+  // Nút bấm đến từ ngoài app: thẻ màn hình khoá, Control Center, hoặc cuống tai
+  // nghe. Chúng chạy NGOÀI cử chỉ chạm nên audio/video có thể bị iOS chặn —
+  // audio.js và wake.js đều đã nuốt lỗi sẵn, không cần rào thêm ở đây.
+  live.bind({
+    play,
+    pause,
+    stop: endSession,
+    nexttrack: skip,
   });
 
   /* ------------------------- sự kiện trình duyệt ---------------------- */
@@ -532,16 +1059,19 @@ function boot() {
 
   settingsView.mount();
   timerView.mount();
+  activityView.mount();
   byId('muteS').onclick = toggleMute;
   byId('muteT').onclick = toggleMute;
   paintMute();
   // Đặt loại audio session TRƯỚC khi có tiếng nào phát ra: mở app trong lúc
   // đang nghe nhạc thì không được cắt nhạc của người ta.
   audio.applySession();
+  syncLive();
   wake.prepare(); // nạp sẵn video để lúc bấm Bắt đầu là phát được ngay
   engine.load(store.get().settings);
-  byId('glow').style.background =
-    `radial-gradient(560px 380px at 50% 8%, ${THEME.work.dim}, transparent 70%)`;
+  paintGlow(THEME.work.dim);
+  paintStartCta();
+  activityView.render();
 
   registerServiceWorker();
 }
@@ -1287,6 +1817,14 @@ const ICON = {
 
   chevronLeft: (s) => stroked(s, '<path d="M15 5l-7 7 7 7"/>', 2.2),
 
+  chevronDown: (s) => stroked(s, '<path d="M5 9l7 7 7-7"/>', 2.2),
+
+  // Ô vuông bo góc — nút "kết thúc" của thẻ Live Activity.
+  stop: (s) => filled(s, '<rect x="6" y="6" width="12" height="12" rx="2.6"/>'),
+
+  // Mũi tên chếch lên phải: mở buổi tập đang chạy ra màn hình đếm giờ.
+  openUp: (s) => stroked(s, '<path d="M8 16L16 8"/><path d="M9.5 8H16v6.5"/>', 2.1),
+
   minus: (s) => stroked(s, '<path d="M5 12h14"/>', 2.2),
 
   plus: (s) => stroked(s, '<path d="M5 12h14M12 5v14"/>', 2.2),
@@ -1326,6 +1864,360 @@ const ICON = {
 Object.assign(__exports, { ICON: ICON });
 });
 
+__def("js/live.js", function (__exports, __require) {
+// @ts-check
+/**
+ * Đưa buổi tập ra NGOÀI cửa sổ app: màn hình khoá, Control Center, và nút bấm
+ * trên tai nghe.
+ *
+ * ĐỌC KỸ TRƯỚC KHI SỬA — vì sao không phải Live Activity thật.
+ *
+ * Live Activity của iOS là ActivityKit, và ActivityKit chỉ mở cho app native.
+ * Bản iOS 27 có mở rộng thêm (Dynamic Island hiện cả khi xoay ngang, khung
+ * StandBy phóng to 200%, khung `.small` cho Apple Watch và CarPlay Dashboard)
+ * nhưng vẫn không có mẩu API nào cho web — Safari 27 không hề nhắc tới. Một
+ * PWA thêm vào màn hình chính KHÔNG tạo được Live Activity, chấm hết. Đừng
+ * mất thì giờ đi tìm cờ ẩn.
+ *
+ * Thứ web LÀM ĐƯỢC là Media Session: khai báo "trang này đang phát cái gì",
+ * hệ điều hành dựng thẻ Now Playing ở màn hình khoá / Control Center, kèm
+ * thanh tiến độ tự chạy và mấy nút điều khiển. Về mặt người dùng thì đúng
+ * cái cần: liếc màn hình khoá là biết đang tập hay đang nghỉ, còn bao lâu.
+ *
+ * BA ĐIỀU PHẢI BIẾT, đừng hứa quá lời với người dùng:
+ *
+ *  1. Thẻ Now Playing chỉ hiện khi trang ĐANG GIỮ audio session của hệ thống.
+ *     Trên iOS điều đó gắn với công tắc "Nghe nhạc app khác" (xem audio.js):
+ *     bật trộn tiếng ⇒ session là AmbientSound ⇒ iOS cố tình KHÔNG dựng thẻ
+ *     Now Playing cho loại này. Nên hai tính năng loại trừ nhau, và màn hình
+ *     cài đặt phải nói thẳng ra chứ không được im lặng.
+ *  2. Kể cả khi thẻ không hiện, việc đăng ký action handler vẫn có giá trị:
+ *     nút play/pause trên tai nghe (bóp cuống AirPods) sẽ tạm dừng bộ đếm.
+ *     Giữa buổi tập, không phải rút điện thoại ra là một cái lợi thật.
+ *  3. Trên macOS Safari và Android thì Media Session chạy chắc chắn hơn iOS
+ *     nhiều. App này dùng cả trên Mac nên phần đó không hề phí.
+ *
+ * Toàn bộ phụ thuộc đều tiêm vào (`win`, `nav`, `makeArtwork`) nên
+ * tests/live.test.mjs kiểm được mà không cần trình duyệt.
+ */
+
+/** Tên app hiện ở dòng album của thẻ Now Playing. */
+const APP_NAME = 'Bấm giờ tập luyện';
+
+/** Cạnh ảnh bìa sinh ra cho thẻ Now Playing (px). */
+const ARTWORK_SIZE = 512;
+
+/**
+ * Khoảng cách tối thiểu giữa hai lần đẩy vị trí xuống hệ điều hành. Vòng vẽ
+ * chạy 10 lần/giây nhưng thanh tiến độ ngoài màn hình khoá chỉ đổi mỗi giây,
+ * gọi dày hơn là đốt pin không đổi lấy gì.
+ */
+const POSITION_THROTTLE_MS = 900;
+
+/** Những hành động ta nhận từ màn hình khoá / tai nghe. */
+const ACTIONS = Object.freeze(['play', 'pause', 'stop', 'nexttrack']);
+
+/**
+ * @typedef {import('./activity.js').Activity} Activity
+ */
+
+/**
+ * @param {object} deps
+ * @param {any} [deps.win]  cửa sổ (cần MediaMetadata)
+ * @param {any} [deps.nav]  navigator (cần mediaSession)
+ * @param {(a: Activity) => (string|null)} [deps.makeArtwork]
+ * @param {() => number} [deps.now]
+ */
+function createLiveSurface(deps = {}) {
+  const win = deps.win || (typeof window !== 'undefined' ? window : null);
+  const nav = deps.nav || (win && win.navigator) || null;
+  const now = deps.now || (() => Date.now());
+  const makeArtwork = deps.makeArtwork || ((a) => defaultArtwork(win, a));
+
+  /** Người dùng có bật công tắc hay không. */
+  let want = false;
+  /** Đã gắn action handler chưa — chỉ gắn một lần. */
+  let bound = false;
+  /** @type {Record<string, Function>} */
+  let actions = {};
+  /** Chữ ký của phần metadata đang đặt, để không dựng lại 10 lần/giây. */
+  let metaKey = '';
+  /** Loại pha của ảnh bìa đang dùng — vẽ lại canvas chỉ khi đổi pha. */
+  let artKind = '';
+  /** @type {string|null} */
+  let artUrl = null;
+  let lastPositionAt = -Infinity;
+
+  /** Media Session có tồn tại trên trình duyệt này không. */
+  function supported() {
+    return !!(nav && nav.mediaSession);
+  }
+
+  function session() {
+    return supported() ? nav.mediaSession : null;
+  }
+
+  /* ------------------------------ hành động ---------------------------- */
+
+  /**
+   * Nhận bảng hành động. Gọi một lần lúc khởi động; bật/tắt về sau đi qua
+   * enable()/disable() chứ không gắn lại handler.
+   * @param {Record<string, Function>} handlers
+   */
+  function bind(handlers) {
+    actions = handlers || {};
+  }
+
+  function attachHandlers() {
+    const ms = session();
+    if (!ms || bound) return;
+    bound = true;
+    for (const name of ACTIONS) {
+      // Trình duyệt có quyền từ chối từng hành động một bằng NotSupportedError,
+      // nên bọc riêng từng cái — hỏng một cái không được kéo đổ mấy cái kia.
+      try {
+        ms.setActionHandler(name, () => {
+          const fn = actions[name];
+          if (fn) fn();
+        });
+      } catch {
+        /* hành động này trình duyệt không nhận, bỏ qua */
+      }
+    }
+  }
+
+  function detachHandlers() {
+    const ms = session();
+    if (!ms || !bound) return;
+    bound = false;
+    for (const name of ACTIONS) {
+      try {
+        ms.setActionHandler(name, null);
+      } catch {
+        /* kệ */
+      }
+    }
+  }
+
+  /* ------------------------------ nội dung ----------------------------- */
+
+  /**
+   * Ba dòng chữ của thẻ Now Playing.
+   *
+   * CỐ Ý không nhét đồng hồ đếm ngược vào đây. Thanh tiến độ do
+   * setPositionState() dựng đã tự chạy rồi, còn dựng lại MediaMetadata mỗi
+   * giây thì iOS cho chữ nhấp nháy và chạy chữ như đổi bài hát. Chữ chỉ đổi
+   * khi ĐỔI PHA, phần nhúc nhích để cho cái thanh lo.
+   *
+   * @param {Activity} a
+   * @returns {{title:string, artist:string, album:string}}
+   */
+  function describe(a) {
+    if (a.done) {
+      return { title: 'Hoàn thành!', artist: a.subtitle, album: APP_NAME };
+    }
+    const head = a.paused ? `${a.title} (tạm dừng)` : a.title;
+    return {
+      title: a.repset ? `${head} · ${a.repset}` : head,
+      artist: a.next ? `Tiếp theo: ${a.next}` : '',
+      album: APP_NAME,
+    };
+  }
+
+  /**
+   * Đẩy trạng thái hiện tại ra hệ điều hành.
+   * @param {Activity} a
+   * @param {{elapsedMs:number, totalMs:number}} clock  mốc thời gian của CẢ buổi
+   */
+  function update(a, clock) {
+    const ms = session();
+    if (!ms || !want) return;
+    if (!a || !a.live) {
+      clear();
+      return;
+    }
+    attachHandlers();
+
+    const text = describe(a);
+    const key = `${text.title}|${text.artist}|${a.kind}|${a.done ? 'd' : '-'}`;
+    if (key !== metaKey) {
+      metaKey = key;
+      setMetadata(ms, a, text);
+    }
+
+    try {
+      ms.playbackState = a.paused || a.done ? 'paused' : 'playing';
+    } catch {
+      /* thuộc tính chỉ đọc trên vài trình duyệt cũ */
+    }
+
+    pushPosition(ms, clock);
+  }
+
+  function setMetadata(ms, a, text) {
+    if (!win || typeof win.MediaMetadata !== 'function') return;
+    if (a.kind !== artKind) {
+      artKind = a.kind;
+      artUrl = safeArtwork(a);
+    }
+    try {
+      ms.metadata = new win.MediaMetadata({
+        title: text.title,
+        artist: text.artist,
+        album: text.album,
+        artwork: artUrl
+          ? [{ src: artUrl, sizes: `${ARTWORK_SIZE}x${ARTWORK_SIZE}`, type: 'image/png' }]
+          : [],
+      });
+    } catch {
+      /* dựng metadata hỏng thì thà không có thẻ còn hơn vỡ buổi tập */
+    }
+  }
+
+  /**
+   * Thanh tiến độ ngoài màn hình khoá — chạy theo CẢ buổi tập chứ không theo
+   * từng pha, vì đó mới là thứ đáng liếc một cái là biết còn bao lâu nữa xong.
+   *
+   * setPositionState() rất khó tính: duration phải > 0, position không được
+   * vượt duration, và playbackRate không được bằng 0 (kể cả lúc tạm dừng —
+   * lúc đó ta ghim position lại và để rate là 1). Sai một cái là nó ném
+   * TypeError, nên kẹp biên trước rồi mới gọi.
+   */
+  function pushPosition(ms, clock) {
+    if (typeof ms.setPositionState !== 'function') return;
+    if (!clock) return;
+    const t = now();
+    if (t - lastPositionAt < POSITION_THROTTLE_MS) return;
+    lastPositionAt = t;
+
+    const duration = Math.max(0, Number(clock.totalMs) || 0) / 1000;
+    if (!(duration > 0)) return;
+    const position = Math.min(duration, Math.max(0, Number(clock.elapsedMs) || 0) / 1000);
+    try {
+      ms.setPositionState({ duration, position, playbackRate: 1 });
+    } catch {
+      /* trình duyệt từ chối con số này — không đáng để làm vỡ gì cả */
+    }
+  }
+
+  /* ------------------------------ bật / tắt ---------------------------- */
+
+  /** Người dùng bật công tắc. Lần update() kế tiếp sẽ dựng thẻ. */
+  function enable() {
+    want = true;
+  }
+
+  /** Người dùng tắt công tắc — gỡ sạch, trả màn hình khoá lại cho app khác. */
+  function disable() {
+    want = false;
+    clear();
+    detachHandlers();
+  }
+
+  /** Xoá thẻ Now Playing nhưng giữ nguyên ý muốn của người dùng. */
+  function clear() {
+    const ms = session();
+    metaKey = '';
+    artKind = '';
+    artUrl = null;
+    lastPositionAt = -Infinity;
+    if (!ms) return;
+    try {
+      ms.metadata = null;
+    } catch {
+      /* kệ */
+    }
+    try {
+      ms.playbackState = 'none';
+    } catch {
+      /* kệ */
+    }
+  }
+
+  /**
+   * @param {Activity} a
+   * @returns {string|null}
+   */
+  function safeArtwork(a) {
+    try {
+      return makeArtwork(a) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function status() {
+    return { supported: supported(), enabled: want, bound };
+  }
+
+  return { bind, update, enable, disable, clear, status, describe };
+}
+
+/* ------------------------------- ảnh bìa ------------------------------- */
+
+/**
+ * Vẽ ảnh bìa cho thẻ Now Playing: nền tối, một khối màu theo pha, tên pha và
+ * dòng rep/hiệp. Cố tình KHÔNG vẽ đồng hồ đếm ngược — ảnh chỉ được vẽ lại khi
+ * đổi pha (xem setMetadata), vẽ số vào là số đứng yên và sai ngay giây sau.
+ *
+ * Tách riêng và nhận `ctx` từ ngoài để test được bằng canvas giả.
+ *
+ * @param {any} ctx  CanvasRenderingContext2D (hoặc đồ giả trong test)
+ * @param {import('./activity.js').Activity} a
+ * @param {number} size
+ */
+function drawArtwork(ctx, a, size) {
+  const pad = Math.round(size * 0.12);
+
+  ctx.fillStyle = '#0A0C10';
+  ctx.fillRect(0, 0, size, size);
+
+  // Vệt màu của pha chạy dọc mép trái — nhìn thumbnail bé tí vẫn phân biệt
+  // được đang tập hay đang nghỉ.
+  ctx.fillStyle = a.color;
+  ctx.fillRect(0, 0, Math.round(size * 0.06), size);
+
+  ctx.fillStyle = a.color;
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `700 ${Math.round(size * 0.13)}px -apple-system, system-ui, sans-serif`;
+  ctx.fillText(a.title, pad, Math.round(size * 0.46));
+
+  ctx.fillStyle = '#A1A1AA';
+  ctx.font = `500 ${Math.round(size * 0.075)}px -apple-system, system-ui, sans-serif`;
+  ctx.fillText(a.repset || a.subtitle || '', pad, Math.round(size * 0.6));
+
+  ctx.fillStyle = '#71717A';
+  ctx.font = `500 ${Math.round(size * 0.06)}px -apple-system, system-ui, sans-serif`;
+  ctx.fillText(APP_NAME, pad, size - pad);
+}
+
+/**
+ * Ảnh bìa mặc định — dựng canvas ngoài DOM rồi xuất PNG dạng data URI. Không
+ * có canvas (test chạy trên Node) thì trả null và thẻ vẫn hiện, chỉ thiếu ảnh.
+ *
+ * @param {any} win
+ * @param {import('./activity.js').Activity} a
+ * @returns {string|null}
+ */
+function defaultArtwork(win, a) {
+  if (!win || !win.document || typeof win.document.createElement !== 'function') return null;
+  try {
+    const canvas = win.document.createElement('canvas');
+    canvas.width = ARTWORK_SIZE;
+    canvas.height = ARTWORK_SIZE;
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return null;
+    drawArtwork(ctx, a, ARTWORK_SIZE);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
+
+Object.assign(__exports, { APP_NAME: APP_NAME, ARTWORK_SIZE: ARTWORK_SIZE, POSITION_THROTTLE_MS: POSITION_THROTTLE_MS, ACTIONS: ACTIONS, createLiveSurface: createLiveSurface, drawArtwork: drawArtwork, defaultArtwork: defaultArtwork });
+});
+
 __def("js/prefs.js", function (__exports, __require) {
 // @ts-check
 /**
@@ -1344,7 +2236,7 @@ const STORAGE_KEY = 'bamgio.v1';
 
 /**
  * @typedef {import('./schedule.js').Config} Config
- * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean}} Prefs
+ * @typedef {{settings:Config, muted:boolean, keepAwake:boolean, mixAudio:boolean, liveActivity:boolean}} Prefs
  * @typedef {{getItem(k:string):string|null, setItem(k:string,v:string):void}} StorageLike
  */
 
@@ -1388,6 +2280,9 @@ function createPrefs(storage) {
       keepAwake: o.keepAwake !== false,
       // Mặc định BẬT trộn tiếng: mở app không được phép cắt nhạc đang nghe.
       mixAudio: o.mixAudio !== false,
+      // Mặc định TẮT thẻ màn hình khoá: bật lên là giành chỗ Now Playing của
+      // app nhạc, và nút tai nghe cũng đổi chủ. Phải do người dùng tự chọn.
+      liveActivity: o.liveActivity === true,
     };
   }
 
@@ -1405,6 +2300,7 @@ function createPrefs(storage) {
           muted: prefs.muted === true,
           keepAwake: prefs.keepAwake !== false,
           mixAudio: prefs.mixAudio !== false,
+          liveActivity: prefs.liveActivity === true,
         })
       );
       return true;
@@ -1655,6 +2551,15 @@ function createStore(prefs) {
   }
 
   /**
+   * Bật/tắt thẻ Live Activity ở màn hình khoá (Media Session — xem live.js).
+   * @param {boolean} v
+   */
+  function setLiveActivity(v) {
+    if (state.liveActivity === v) return;
+    commit({ ...state, liveActivity: v });
+  }
+
+  /**
    * @param {Function} fn
    * @returns {() => void} hàm huỷ đăng ký
    */
@@ -1666,7 +2571,16 @@ function createStore(prefs) {
     };
   }
 
-  return { get, setSetting, bumpSetting, setMuted, setKeepAwake, setMixAudio, subscribe };
+  return {
+    get,
+    setSetting,
+    bumpSetting,
+    setMuted,
+    setKeepAwake,
+    setMixAudio,
+    setLiveActivity,
+    subscribe,
+  };
 }
 
 
@@ -1764,13 +2678,222 @@ function describeNext(phase) {
  * @returns {string}
  */
 function describeRepSet(phase, nextPhase, cfg) {
-  if (!phase || !cfg) return '';
-  const p = phase.type === PHASE.WORK ? phase : nextPhase || phase;
+  const p = countedPhase(phase, nextPhase);
+  if (!p || !cfg) return '';
   return `Rep ${p.rep}/${cfg.reps} · Hiệp ${p.set}/${cfg.sets}`;
 }
 
+/**
+ * Pha mang con số rep/hiệp đáng hiện lên màn hình — xem lời giải thích dài ở
+ * describeRepSet ngay trên.
+ *
+ * Tách ra thành hàm riêng vì có hơn một chỗ cần đúng con số ấy (thẻ Live
+ * Activity hiện bản rút gọn "1/3 · 2/4" cho vừa khung hẹp). Chép luật này ra
+ * chỗ thứ hai là sớm muộn hai chỗ lệch nhau — đúng cái bẫy mà lời chú thích
+ * kia sinh ra để cảnh báo.
+ *
+ * @param {{type:string, rep:number, set:number}|null} phase
+ * @param {{type:string, rep:number, set:number}|null} nextPhase
+ * @returns {{type:string, rep:number, set:number}|null}
+ */
+function countedPhase(phase, nextPhase) {
+  if (!phase) return null;
+  return phase.type === PHASE.WORK ? phase : nextPhase || phase;
+}
 
-Object.assign(__exports, { THEME: THEME, NEXT_LABEL: NEXT_LABEL, themeOf: themeOf, describeNext: describeNext, describeRepSet: describeRepSet });
+
+Object.assign(__exports, { THEME: THEME, NEXT_LABEL: NEXT_LABEL, themeOf: themeOf, describeNext: describeNext, describeRepSet: describeRepSet, countedPhase: countedPhase });
+});
+
+__def("js/views/activity-view.js", function (__exports, __require) {
+// @ts-check
+/**
+ * Thẻ Live Activity trong app — cái đảo nhỏ nằm trên đầu màn hình cài đặt khi
+ * buổi tập vẫn đang chạy ở đâu đó.
+ *
+ * VÌ SAO CẦN. Trước đây bấm "Cài đặt" giữa buổi tập là mất trắng buổi tập:
+ * engine bị reset ngay lúc rời màn hình. Muốn xem lại mình đặt bao nhiêu giây
+ * nghỉ thôi cũng phải bắt đầu lại từ đầu. Đó chính là bài toán mà Live Activity
+ * của iOS sinh ra để giải: việc đang diễn ra thì phải sống tiếp và nhìn thấy
+ * được kể cả khi ta không đứng ở màn hình của nó.
+ *
+ * BA KHUNG, mượn đúng cách iOS 26/27 chia:
+ *
+ *   compact   thanh pill luôn hiện: chấm màu pha · tên pha · đồng hồ · thanh
+ *             tiến độ mảnh. Đây là khung 90% thời gian người ta nhìn.
+ *   expanded  chạm vào pill thì mở ra: rep/hiệp, pha kế tiếp, còn lại cả buổi,
+ *             và cụm nút tạm dừng / bỏ qua / mở / kết thúc. Tương ứng vùng
+ *             leading–trailing–center–bottom của khung expanded bên iOS.
+ *   minimal   khi hẹp (xoay ngang, màn nhỏ) thì bỏ chữ, chỉ còn chấm màu và
+ *             con số. iOS 27 làm y hệt cho Dynamic Island lúc xoay ngang, chỗ
+ *             đó gọi là `isDynamicIslandLimitedInWidth`; bên này là media
+ *             query trong styles.css.
+ *
+ * View KHÔNG giữ state buổi tập — mọi thứ đọc lại từ engine qua activity.js.
+ */
+
+const { byId, show, setText } = __require("js/dom.js");
+const { ICON } = __require("js/icons.js");
+const { buildActivity, activityKey } = __require("js/activity.js");
+const { STATUS } = __require("js/engine.js");
+
+/**
+ * @param {object} deps
+ * @param {ReturnType<import('../engine.js').createEngine>} deps.engine
+ * @param {() => boolean} deps.canShow   màn hình hiện tại có chỗ cho thẻ không
+ * @param {object} deps.actions
+ * @param {() => void} deps.actions.onPlay
+ * @param {() => void} deps.actions.onPause
+ * @param {() => void} deps.actions.onSkip
+ * @param {() => void} deps.actions.onOpen
+ * @param {() => void} deps.actions.onEnd
+ */
+function createActivityView(deps) {
+  const { engine, canShow, actions } = deps;
+
+  let expanded = false;
+  let lastKey = '';
+  let lastButtons = '';
+  let lastColor = '';
+
+  const SHELL = `
+    <div class="act-card" id="actCard">
+      <button class="act-pill" id="actPill" aria-expanded="false">
+        <span class="act-dot" id="actDot"></span>
+        <span class="act-lead">
+          <b id="actTitle"></b>
+          <i id="actSub"></i>
+        </span>
+        <span class="act-count tnum" id="actCount"></span>
+        <span class="act-chev" id="actChev"></span>
+      </button>
+      <div class="act-rail"><i id="actRail"></i></div>
+      <div class="act-exp hidden" id="actExp">
+        <div class="act-grid">
+          <div><span>Rep · Hiệp</span><b id="actRepset">—</b></div>
+          <div><span>Tiếp theo</span><b id="actNext">—</b></div>
+          <div><span>Còn lại</span><b class="tnum" id="actLeft">—</b></div>
+        </div>
+        <div class="act-btns" id="actBtns"></div>
+      </div>
+    </div>`;
+
+  function mount() {
+    const root = byId('activity');
+    root.innerHTML = SHELL;
+    byId('actChev').innerHTML = ICON.chevronDown(16);
+    byId('actPill').onclick = toggle;
+  }
+
+  function toggle() {
+    expanded = !expanded;
+    applyExpanded();
+  }
+
+  function applyExpanded() {
+    show(byId('actExp'), expanded);
+    byId('actPill').setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    byId('actChev').style.transform = expanded ? 'rotate(180deg)' : 'none';
+  }
+
+  /**
+   * Cụm nút của khung expanded. Dựng lại tốn kém nên khoá theo trạng thái —
+   * đang chạy và đang tạm dừng khác nhau đúng một nút.
+   * @param {import('../activity.js').Activity} a
+   */
+  function renderButtons(a) {
+    if (a.status === lastButtons) return;
+    lastButtons = a.status;
+    const box = byId('actBtns');
+
+    if (a.done) {
+      box.innerHTML =
+        `<button class="act-btn act-btn-go" id="actOpen">${ICON.openUp(17)}<span>Xem kết quả</span></button>` +
+        `<button class="act-btn" id="actEnd">${ICON.stop(15)}<span>Xong</span></button>`;
+      byId('actOpen').onclick = actions.onOpen;
+      byId('actEnd').onclick = actions.onEnd;
+      return;
+    }
+
+    const running = a.status === STATUS.RUNNING;
+    box.innerHTML =
+      `<button class="act-btn" id="actMain">${running ? ICON.pause(15) : ICON.play(15)}` +
+      `<span>${running ? 'Tạm dừng' : 'Tiếp tục'}</span></button>` +
+      `<button class="act-btn" id="actSkip">${ICON.skip(15)}<span>Bỏ qua</span></button>` +
+      `<button class="act-btn act-btn-go" id="actOpen">${ICON.openUp(17)}<span>Mở</span></button>` +
+      `<button class="act-btn" id="actEnd">${ICON.stop(15)}<span>Kết thúc</span></button>`;
+    byId('actMain').onclick = running ? actions.onPause : actions.onPlay;
+    byId('actSkip').onclick = actions.onSkip;
+    byId('actOpen').onclick = actions.onOpen;
+    byId('actEnd').onclick = actions.onEnd;
+  }
+
+  /**
+   * Vẽ lại thẻ. Gọi mỗi nhịp của vòng vẽ, nên phần chữ chỉ đụng vào DOM khi
+   * chữ ký đổi; riêng thanh tiến độ thì ghi mỗi nhịp cho nó chạy mượt.
+   * @returns {import('../activity.js').Activity}
+   */
+  function render() {
+    const a = buildActivity(engine.snapshot());
+    const root = byId('activity');
+    const visible = a.live && canShow();
+    show(root, visible);
+
+    if (!visible) {
+      // Lần sau hiện lại thì dựng lại từ đầu, và luôn mở ra ở dạng thu gọn.
+      lastKey = '';
+      lastButtons = '';
+      if (expanded) {
+        expanded = false;
+        applyExpanded();
+      }
+      return a;
+    }
+
+    byId('actRail').style.width = a.progress * 100 + '%';
+
+    const key = activityKey(a);
+    if (key === lastKey) return a;
+    lastKey = key;
+
+    if (a.color !== lastColor) {
+      lastColor = a.color;
+      byId('actCard').style.setProperty('--act', a.color);
+      byId('actCard').style.setProperty('--act-dim', a.dim);
+    }
+
+    byId('actCard').classList.toggle('urgent', a.urgent);
+    byId('actCard').classList.toggle('paused', a.paused);
+
+    setText(byId('actTitle'), a.paused ? 'TẠM DỪNG' : a.title);
+    setText(byId('actSub'), a.paused ? a.title : a.repset || a.subtitle);
+    setText(byId('actCount'), a.counter);
+    // Vùng expanded dùng bản RÚT GỌN: mỗi ô đã có nhãn riêng ở trên, và trên
+    // iPhone hẹp bản đầy đủ bị cắt mất đúng phần con số.
+    setText(byId('actRepset'), a.repsetShort || '—');
+    setText(byId('actNext'), a.nextShort || '—');
+    setText(byId('actLeft'), a.sessionLeft);
+    byId('actPill').setAttribute(
+      'aria-label',
+      `${a.title}, còn ${a.counter}. Chạm để xem thêm.`
+    );
+
+    renderButtons(a);
+    return a;
+  }
+
+  /** Buộc dựng lại ở lần vẽ kế tiếp (đổi màn hình, đổi buổi tập). */
+  function invalidate() {
+    lastKey = '';
+    lastButtons = '';
+    lastColor = '';
+  }
+
+  return { mount, render, invalidate, isExpanded: () => expanded };
+}
+
+
+Object.assign(__exports, { createActivityView: createActivityView });
 });
 
 __def("js/views/settings-view.js", function (__exports, __require) {
@@ -1896,11 +3019,12 @@ function createSettingsView(deps) {
   function wireSwitches() {
     wireSwitch('wakeSw', () => store.setKeepAwake(!store.get().keepAwake));
     wireSwitch('mixSw', () => store.setMixAudio(!store.get().mixAudio));
+    wireSwitch('liveSw', () => store.setLiveActivity(!store.get().liveActivity));
   }
 
   /** Vẽ lại toàn bộ màn hình cài đặt theo kho. */
   function render() {
-    const { settings, keepAwake, mixAudio } = store.get();
+    const { settings, keepAwake, mixAudio, liveActivity } = store.get();
 
     for (const key of Object.keys(inputs)) {
       const want = String(settings[key]);
@@ -1927,6 +3051,18 @@ function createSettingsView(deps) {
     byId('mixHint').textContent = mixAudio
       ? 'Nhạc YouTube, Apple Music chạy tiếp — bíp theo công tắc Silent'
       : 'Đang tắt — bíp kêu cả khi gạt Silent, nhưng nhạc app khác bị dừng';
+
+    // Cũng nói thẳng nốt cái ràng buộc của thẻ màn hình khoá: iOS chỉ dựng thẻ
+    // Now Playing cho trang đang GIỮ audio session, mà giữ session thì lại
+    // đúng là lúc công tắc trộn tiếng ở trên đang tắt. Hai thứ loại trừ nhau
+    // (xem live.js) — im lặng để người ta bật lên rồi thắc mắc "sao không
+    // thấy gì" là tệ hơn nhiều.
+    byId('liveSw').setAttribute('aria-checked', liveActivity ? 'true' : 'false');
+    byId('liveHint').textContent = !liveActivity
+      ? 'Đang tắt — màn hình khoá giữ nguyên điều khiển nhạc của app khác'
+      : mixAudio
+        ? 'Nút tai nghe tạm dừng được; muốn hiện hẳn ở màn hình khoá thì tắt "Nghe nhạc app khác"'
+        : 'Hiện buổi tập ở màn hình khoá & Control Center, nút tai nghe tạm dừng được';
   }
 
   function mount() {
@@ -2015,9 +3151,6 @@ const { paintTimeline } = __require("js/views/timeline.js");
 const RING_RADIUS = 136;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-/** Dưới ngưỡng này thì số lớn hết cỡ; từ 60s trở lên phải thu nhỏ cho vừa "m:ss". */
-const BIG_FONT_PX = 96;
-const BIG_FONT_PX_WITH_MINUTES = 62;
 
 /**
  * @param {object} deps
@@ -2148,7 +3281,10 @@ function createTimerView(deps) {
 
     const big = byId('big');
     const withMinutes = secondsLeft >= 60;
-    big.style.fontSize = (withMinutes ? BIG_FONT_PX_WITH_MINUTES : BIG_FONT_PX) + 'px';
+    // Cỡ chữ do CSS quyết định, ở đây chỉ bật cờ. Gán style nội tuyến là chặn
+    // luôn media query xoay ngang — bố cục StandBy cần chữ to hơn nhiều.
+    const wide = withMinutes ? '1' : '0';
+    if (big.dataset.wide !== wide) big.dataset.wide = wide;
     big.style.color = pulsing ? theme.color : '#FAFAFA';
     setText(big, withMinutes ? fmt(secondsLeft) : String(secondsLeft));
 
@@ -2184,6 +3320,13 @@ function createTimerView(deps) {
       byId('glow').style.background =
         `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
     }
+
+    // Thanh pha — CSS giấu nó khi màn hình dựng dọc, nhưng cứ ghi đều tay:
+    // đúng một thuộc tính, rẻ hơn nhiều so với việc đi hỏi trạng thái hiển thị.
+    const phaseDone = snap.status === STATUS.DONE ? 1 : 1 - snap.phaseFraction;
+    const rail = byId('phaseRail');
+    rail.style.color = theme.color;
+    rail.firstElementChild.style.width = Math.max(0, Math.min(1, phaseDone)) * 100 + '%';
 
     renderRunTimeline();
     renderRingText(snap, theme);

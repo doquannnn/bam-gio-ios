@@ -3,6 +3,10 @@
 PWA bấm giờ tập theo **rep · hiệp · nghỉ**, giữ màn hình luôn sáng, chạy offline,
 đặt icon trên home screen iPhone.
 
+Buổi tập chạy tiếp khi ta rời màn hình đếm giờ và hiện lên thành thẻ **Live
+Activity** ở đầu màn hình cài đặt; xoay ngang thì đổi sang khung kiểu **StandBy**
+đọc được từ cuối phòng; bật công tắc là đưa được cả ra **màn hình khoá**.
+
 Không dependency runtime, không framework. Source chia module ES trong `src/`,
 build gộp lại thành đúng một file `public/index.html` tự chứa.
 
@@ -16,6 +20,8 @@ src/                  ← SỬA Ở ĐÂY
     app.js            ← điểm vào, nối mọi thứ lại
     engine.js         ← máy trạng thái bộ đếm (thuần, đồng hồ tiêm vào)
     schedule.js       ← dựng danh sách pha từ cài đặt (thuần)
+    activity.js       ← Live Activity: snapshot → các khung hiển thị (thuần)
+    live.js           ← đưa buổi tập ra màn hình khoá (Media Session)
     store.js  prefs.js ← cài đặt người dùng + lưu xuống localStorage
     wake.js           ← giữ màn hình sáng, 2 lớp + watchdog
     audio.js          ← tiếng bíp bằng Web Audio
@@ -46,7 +52,7 @@ npm test
 
 Build lại rồi chạy toàn bộ test bằng `node --test` (có sẵn trong Node, không cài
 thêm gì). Test phủ: dựng lịch tập, máy trạng thái bộ đếm, lưu cài đặt, âm thanh,
-lớp giữ màn hình sáng, và cả kết quả build.
+lớp giữ màn hình sáng, thẻ Live Activity, cầu nối màn hình khoá, và cả kết quả build.
 
 ## Deploy
 

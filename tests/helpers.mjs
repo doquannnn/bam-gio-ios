@@ -150,3 +150,94 @@ export function fakeNavigator({ grant = true } = {}) {
 
 /** Chờ cho hàng đợi microtask chạy hết (các promise trong wake.js). */
 export const flush = () => new Promise((r) => setTimeout(r, 0));
+
+/**
+ * navigator + window giả có Media Session, đủ để live.js làm việc.
+ * Ghi lại mọi lần gán để test đếm được "dựng lại metadata mấy lần".
+ *
+ * @param {{support?: boolean, hasMetadataCtor?: boolean, hasPositionState?: boolean,
+ *          throwOn?: string[]}} [opts]
+ */
+export function fakeMedia(opts = {}) {
+  const {
+    support = true,
+    hasMetadataCtor = true,
+    hasPositionState = true,
+    throwOn = [],
+  } = opts;
+
+  const log = {
+    metadata: [],
+    playbackState: [],
+    position: [],
+    handlers: new Map(),
+    setHandlerCalls: [],
+  };
+
+  const mediaSession = {
+    _metadata: null,
+    _playbackState: 'none',
+    get metadata() {
+      return this._metadata;
+    },
+    set metadata(v) {
+      this._metadata = v;
+      log.metadata.push(v);
+    },
+    get playbackState() {
+      return this._playbackState;
+    },
+    set playbackState(v) {
+      this._playbackState = v;
+      log.playbackState.push(v);
+    },
+    setActionHandler(name, fn) {
+      log.setHandlerCalls.push(name);
+      if (throwOn.includes(name)) throw new Error('không nhận hành động này');
+      if (fn) log.handlers.set(name, fn);
+      else log.handlers.delete(name);
+    },
+  };
+  if (hasPositionState) {
+    mediaSession.setPositionState = (state) => {
+      if (!(state.duration > 0)) throw new TypeError('duration phải > 0');
+      if (state.position > state.duration) throw new TypeError('position vượt duration');
+      if (!state.playbackRate) throw new TypeError('playbackRate không được 0');
+      log.position.push(state);
+    };
+  }
+
+  const nav = support ? { mediaSession } : {};
+
+  /** Đồ giả của MediaMetadata — chỉ giữ lại những gì được truyền vào. */
+  class FakeMetadata {
+    constructor(init) {
+      Object.assign(this, init);
+    }
+  }
+
+  const win = { navigator: nav };
+  if (hasMetadataCtor) win.MediaMetadata = FakeMetadata;
+
+  return { win, nav, ms: mediaSession, log, fire: (name) => log.handlers.get(name)?.() };
+}
+
+/**
+ * Canvas 2D giả — ghi lại từng lệnh vẽ theo thứ tự, để test kiểm được ảnh bìa
+ * mà không cần trình duyệt.
+ */
+export function fakeCtx() {
+  const ops = [];
+  return {
+    ops,
+    fillStyle: '',
+    font: '',
+    textBaseline: '',
+    fillRect(...a) {
+      ops.push({ op: 'fillRect', fill: this.fillStyle, args: a });
+    },
+    fillText(text, x, y) {
+      ops.push({ op: 'fillText', fill: this.fillStyle, font: this.font, text, x, y });
+    },
+  };
+}

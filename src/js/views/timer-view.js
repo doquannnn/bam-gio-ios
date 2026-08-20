@@ -19,9 +19,6 @@ import { paintTimeline } from './timeline.js';
 const RING_RADIUS = 136;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-/** Dưới ngưỡng này thì số lớn hết cỡ; từ 60s trở lên phải thu nhỏ cho vừa "m:ss". */
-const BIG_FONT_PX = 96;
-const BIG_FONT_PX_WITH_MINUTES = 62;
 
 /**
  * @param {object} deps
@@ -152,7 +149,10 @@ export function createTimerView(deps) {
 
     const big = byId('big');
     const withMinutes = secondsLeft >= 60;
-    big.style.fontSize = (withMinutes ? BIG_FONT_PX_WITH_MINUTES : BIG_FONT_PX) + 'px';
+    // Cỡ chữ do CSS quyết định, ở đây chỉ bật cờ. Gán style nội tuyến là chặn
+    // luôn media query xoay ngang — bố cục StandBy cần chữ to hơn nhiều.
+    const wide = withMinutes ? '1' : '0';
+    if (big.dataset.wide !== wide) big.dataset.wide = wide;
     big.style.color = pulsing ? theme.color : '#FAFAFA';
     setText(big, withMinutes ? fmt(secondsLeft) : String(secondsLeft));
 
@@ -188,6 +188,13 @@ export function createTimerView(deps) {
       byId('glow').style.background =
         `radial-gradient(560px 380px at 50% 8%, ${theme.dim}, transparent 70%)`;
     }
+
+    // Thanh pha — CSS giấu nó khi màn hình dựng dọc, nhưng cứ ghi đều tay:
+    // đúng một thuộc tính, rẻ hơn nhiều so với việc đi hỏi trạng thái hiển thị.
+    const phaseDone = snap.status === STATUS.DONE ? 1 : 1 - snap.phaseFraction;
+    const rail = byId('phaseRail');
+    rail.style.color = theme.color;
+    rail.firstElementChild.style.width = Math.max(0, Math.min(1, phaseDone)) * 100 + '%';
 
     renderRunTimeline();
     renderRingText(snap, theme);

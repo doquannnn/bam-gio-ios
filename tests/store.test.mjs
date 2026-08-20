@@ -93,14 +93,28 @@ test('huỷ đăng ký thì thôi nhận báo', () => {
   assert.equal(calls, 1);
 });
 
-test('setMuted, setKeepAwake và setMixAudio được lưu lại', () => {
+test('setMuted, setKeepAwake, setMixAudio và setLiveActivity được lưu lại', () => {
   const { store, saved } = setup();
   store.setMuted(true);
   store.setKeepAwake(false);
   store.setMixAudio(false);
+  store.setLiveActivity(true);
   assert.equal(saved().muted, true);
   assert.equal(saved().keepAwake, false);
   assert.equal(saved().mixAudio, false);
+  assert.equal(saved().liveActivity, true);
+});
+
+test('lật công tắc màn hình khoá thì báo cho người đăng ký', () => {
+  const { store } = setup();
+  let calls = 0;
+  store.subscribe(() => (calls += 1));
+  store.setLiveActivity(true);
+  assert.equal(calls, 1);
+  store.setLiveActivity(true);
+  assert.equal(calls, 1, 'đặt lại đúng giá trị cũ thì không báo');
+  store.setLiveActivity(false);
+  assert.equal(calls, 2);
 });
 
 test('get() trả state mới sau mỗi lần đổi, không sửa tại chỗ', () => {

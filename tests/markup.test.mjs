@@ -104,3 +104,93 @@ test('giao diện viết tiếng Việt', async () => {
   assert.match(html, /Bấm giờ tập luyện/);
   assert.match(html, /Cấu trúc buổi tập/);
 });
+
+/* ---------------------------- Live Activity ------------------------------ */
+
+test('có chỗ cho thẻ Live Activity ở màn hình cài đặt', async () => {
+  const html = await read('src/index.html');
+  assert.match(html, /<section id="activity"[^>]*class="act hidden"/);
+  // Thẻ phải nằm TRONG màn hình cài đặt, trước phần thương hiệu — đó là chỗ
+  // duy nhất nó có nghĩa, và phải là thứ đầu tiên đập vào mắt.
+  const settings = /<section id="settings"[\s\S]*?<div class="sec-label">/.exec(html);
+  assert.ok(settings, 'không tìm thấy khối #settings');
+  assert.ok(
+    settings[0].indexOf('id="activity"') < settings[0].indexOf('brand-ico'),
+    'thẻ phải đứng trên khối thương hiệu'
+  );
+});
+
+test('thẻ dính lại khi cuộn màn hình cài đặt', async () => {
+  // Cuộn xuống sửa cài đặt mà thẻ trôi mất thì buổi tập đang chạy lại tàng
+  // hình — đúng cái mà Live Activity sinh ra để tránh.
+  const css = await read('src/styles.css');
+  const rule = /\.act\s*\{([^}]*)\}/.exec(css);
+  assert.ok(rule, 'không tìm thấy luật .act');
+  assert.match(rule[1], /position:\s*sticky/);
+  assert.match(rule[1], /top:\s*calc\(var\(--sat\)/, 'phải trừ hao tai thỏ');
+});
+
+test('công tắc màn hình khoá mặc định TẮT', async () => {
+  // Bật sẵn là giành chỗ Now Playing của app nhạc mà người dùng không hề bảo.
+  const html = await read('src/index.html');
+  const sw = /<div class="switch" id="liveSw"[^>]*>/.exec(html);
+  assert.ok(sw, 'không tìm thấy công tắc liveSw');
+  assert.match(sw[0], /aria-checked="false"/);
+
+  const prefs = await read('src/js/prefs.js');
+  assert.match(prefs, /liveActivity:\s*o\.liveActivity === true/);
+});
+
+/* -------------------------- bố cục StandBy khi xoay ngang ---------------- */
+
+/** Khối CSS của media query xoay ngang, cắt theo cặp ngoặc cân nhau. */
+async function landscapeBlock() {
+  const css = await read('src/styles.css');
+  const start = css.indexOf('@media (orientation:landscape)');
+  assert.notEqual(start, -1, 'không tìm thấy media query xoay ngang');
+  let depth = 0;
+  for (let i = css.indexOf('{', start); i < css.length; i++) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}' && --depth === 0) return css.slice(start, i + 1);
+  }
+  throw new Error('media query xoay ngang không đóng ngoặc');
+}
+
+test('xoay ngang thì giấu vòng tròn và bật thanh pha thay chỗ', async () => {
+  const block = await landscapeBlock();
+  assert.match(block, /\.ring-box > svg\.ring-progress\s*\{[^}]*display:\s*none/);
+  assert.match(block, /#phaseRail\s*\{[^}]*display:\s*block/);
+  assert.match(block, /#timer\s*\{[^}]*display:\s*grid/);
+});
+
+test('dọc màn hình thì thanh pha ẩn đi — vòng tròn đã nói đủ rồi', async () => {
+  const css = await read('src/styles.css');
+  const base = /#phaseRail\s*\{([^}]*)\}/.exec(css);
+  assert.ok(base, 'không tìm thấy luật #phaseRail');
+  assert.match(base[1], /display:\s*none/);
+});
+
+test('thanh pha có phần tử con để JS chỉnh độ dài', async () => {
+  // timer-view.js gọi rail.firstElementChild — bỏ thẻ <i> là vỡ mỗi nhịp vẽ.
+  const html = await read('src/index.html');
+  assert.match(html, /<div id="phaseRail"><i><\/i><\/div>/);
+});
+
+test('vòng tròn biết kiêng khi màn hình lùn', async () => {
+  // Không kẹp theo vh thì xoay ngang vòng tròn cao hơn cả màn hình.
+  const css = await read('src/styles.css');
+  const rule = /\.ring-box\{([^}]*)\}/.exec(css);
+  assert.ok(rule, 'không tìm thấy luật .ring-box');
+  assert.match(rule[1], /vh/, 'kích thước phải có ràng buộc theo chiều cao');
+});
+
+test('cỡ số lớn nằm trong CSS chứ không phải style nội tuyến', async () => {
+  // style nội tuyến do JS gán thắng mọi media query, tức là khoá chết bố cục
+  // xoay ngang. Cỡ chữ phải ở CSS, JS chỉ bật cờ data-wide.
+  const css = await read('src/styles.css');
+  const view = await read('src/js/views/timer-view.js');
+  assert.match(css, /#big\{[^}]*font-size:/);
+  assert.match(css, /#big\[data-wide="1"\]\{[^}]*font-size:/);
+  assert.doesNotMatch(view, /style\.fontSize/, 'timer-view không được gán fontSize');
+  assert.match(view, /dataset\.wide/);
+});

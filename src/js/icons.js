@@ -51,6 +51,14 @@ export const ICON = {
 
   chevronLeft: (s) => stroked(s, '<path d="M15 5l-7 7 7 7"/>', 2.2),
 
+  chevronDown: (s) => stroked(s, '<path d="M5 9l7 7 7-7"/>', 2.2),
+
+  // Ô vuông bo góc — nút "kết thúc" của thẻ Live Activity.
+  stop: (s) => filled(s, '<rect x="6" y="6" width="12" height="12" rx="2.6"/>'),
+
+  // Mũi tên chếch lên phải: mở buổi tập đang chạy ra màn hình đếm giờ.
+  openUp: (s) => stroked(s, '<path d="M8 16L16 8"/><path d="M9.5 8H16v6.5"/>', 2.1),
+
   minus: (s) => stroked(s, '<path d="M5 12h14"/>', 2.2),
 
   plus: (s) => stroked(s, '<path d="M5 12h14M12 5v14"/>', 2.2),
