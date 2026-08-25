@@ -41,6 +41,39 @@ public struct EngineSnapshot: Equatable, Sendable {
     /// Tỉ lệ đã qua của cả buổi, 0…1.
     public let totalFraction: Double
     public let cfg: Config?
+
+    // MARK: mốc tuyệt đối — dành cho Live Activity / Dynamic Island
+    //
+    // Widget trên màn hình khoá KHÔNG được cập nhật mỗi giây: app bị treo lúc
+    // khoá máy, và ActivityKit cũng bóp hạn mức cập nhật. Cách đúng là đưa
+    // `phaseInterval` cho `Text(timerInterval:pauseTime:countsDown:)` rồi để
+    // SwiftUI tự đếm — nó chạy trong tiến trình của hệ thống, app không đụng vào.
+    //
+    // Mấy mốc này BẤT BIẾN suốt một lần chạy (xem `Engine.originMs`), nên
+    // ContentState của Live Activity chỉ đổi khi thật sự sang pha mới.
+
+    /// Lúc pha hiện tại bắt đầu. nil nếu lịch rỗng.
+    public let phaseStartDate: Date?
+    /// Lúc pha hiện tại kết thúc. nil nếu lịch rỗng.
+    public let phaseEndDate: Date?
+    /// Lúc cả buổi tập bắt đầu.
+    public let workoutStartDate: Date
+    /// Lúc cả buổi tập kết thúc.
+    public let workoutEndDate: Date
+    /// Mốc để đóng băng đồng hồ: nil khi đang chạy, ngược lại là lúc dừng lại.
+    /// Đưa thẳng vào tham số `pauseTime:`.
+    public let pauseDate: Date?
+
+    /// Khoảng thời gian của pha hiện tại, đưa thẳng vào `Text(timerInterval:)`.
+    public var phaseInterval: ClosedRange<Date>? {
+        guard let start = phaseStartDate, let end = phaseEndDate, start <= end else { return nil }
+        return start...end
+    }
+
+    /// Khoảng thời gian của cả buổi tập.
+    public var workoutInterval: ClosedRange<Date> {
+        workoutStartDate...max(workoutStartDate, workoutEndDate)
+    }
 }
 
 /// Sự kiện engine bắn ra.
@@ -78,6 +111,12 @@ public final class Engine {
     private var phaseIndex = -1
     /// khoá "chỉ số pha:giây còn lại" của tiếng bíp gần nhất, chặn bíp trùng.
     private var lastCountdownKey = ""
+    /// Mốc quy chiếu: thời điểm buổi tập ĐÁNG LẼ đã bắt đầu nếu chạy liền một
+    /// mạch, tức `now() - elapsed`. Trong suốt một lần chạy nó bằng
+    /// `startTs - baseMs` — một hằng số — nên các Date sinh ra từ nó không hề
+    /// nhảy giữa hai lần sync. Chỉ dịch đi khi người dùng chạy tiếp sau lúc
+    /// tạm dừng, hoặc bỏ qua pha.
+    private var originMs = 0
 
     private var nextListenerID = 0
     private var listeners: [Int: (EngineEvent) -> Void] = [:]
@@ -103,6 +142,12 @@ public final class Engine {
     }
 
     // MARK: - nội bộ
+
+    /// Epoch mili giây → Date. Chỗ này là lý do `now` PHẢI trả epoch ms:
+    /// tiêm đồng hồ đơn điệu (uptime) vào là mọi mốc Date sai hết.
+    private func dateOf(_ ms: Int) -> Date {
+        Date(timeIntervalSince1970: Double(ms) / 1000)
+    }
 
     /// Thời gian trôi qua theo đồng hồ thực, chưa kẹp biên.
     private func rawElapsed() -> Int {
@@ -136,6 +181,7 @@ public final class Engine {
         schedule = Schedule.build(cfg)
         baseMs = 0
         startTs = 0
+        originMs = now()
         elapsedMs = 0
         phaseIndex = schedule.phases.isEmpty ? -1 : 0
         lastCountdownKey = ""
@@ -149,6 +195,10 @@ public final class Engine {
         if schedule.phases.isEmpty { return }
         let resuming = status == .paused
         startTs = now()
+        // Chạy tiếp sau lúc tạm dừng thì trục thời gian dịch đi đúng bằng quãng
+        // đã nghỉ. pause() và finish() KHÔNG đụng vào originMs: chúng chốt giờ
+        // chứ không dịch trục.
+        originMs = startTs - baseMs
         status = .running
         // Bắt đầu mới thì xoá khoá bíp. Tiếp tục giữa chừng thì KHÔNG: giây đang
         // đếm dở đã kêu rồi, xoá khoá là nó kêu thêm lần nữa ⇒ nghe thành 3-2-2-1.
@@ -185,6 +235,7 @@ public final class Engine {
     public func reset() {
         baseMs = 0
         startTs = 0
+        originMs = now()
         elapsedMs = 0
         phaseIndex = schedule.phases.isEmpty ? -1 : 0
         lastCountdownKey = ""
@@ -211,6 +262,7 @@ public final class Engine {
         baseMs = cur.endMs
         elapsedMs = cur.endMs
         startTs = now()
+        originMs = startTs - baseMs
         setPhaseIndex(schedule.phaseIndex(at: cur.endMs))
         emit(.change(snapshot()))
     }
@@ -270,7 +322,14 @@ public final class Engine {
             totalFraction: schedule.totalMs > 0
                 ? min(1, Double(e) / Double(schedule.totalMs))
                 : 0,
-            cfg: schedule.cfg
+            cfg: schedule.cfg,
+            phaseStartDate: phase.map { dateOf(originMs + $0.startMs) },
+            phaseEndDate: phase.map { dateOf(originMs + $0.endMs) },
+            workoutStartDate: dateOf(originMs),
+            workoutEndDate: dateOf(originMs + schedule.totalMs),
+            // Đang chạy thì để đồng hồ tự trôi; mọi trạng thái khác đều là
+            // đứng yên, đóng băng đúng tại mốc đã trôi tới.
+            pauseDate: status == .running ? nil : dateOf(originMs + e)
         )
     }
 
