@@ -12,3 +12,9 @@ npm-debug.log*
 # Python (script tạo icon)
 __pycache__/
 *.pyc
+
+# Swift / Xcode (app native trong ios/)
+.build/
+*.xcuserstate
+xcuserdata/
+DerivedData/
