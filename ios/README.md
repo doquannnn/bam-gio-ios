@@ -9,10 +9,14 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 |---|---|
 | `BamGioCore` — logic thuần (đếm giờ, dựng lịch, định dạng) | ✅ xong, đã đối chiếu với bản JS |
 | Mốc `Date` cho Live Activity | ✅ xong |
-| Xcode project + giao diện SwiftUI | ⏳ chưa làm — cần cài Xcode |
+| Xcode project + màn hình đếm giờ | ✅ build sạch, **chưa chạy thử** |
 | Âm thanh (`AVAudioSession`) | ⏳ chưa làm |
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ⏳ chưa làm |
-| Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm — target riêng, cần Xcode |
+| Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
+| Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm |
+
+⚠️ Màn hình đếm giờ mới chỉ **biên dịch sạch**, chưa ai nhìn thấy nó chạy —
+runtime simulator lúc đó chưa tải xong. Chạy thử là việc đầu tiên phải làm.
 
 ## BamGioCore
 
@@ -32,6 +36,39 @@ Giữ nguyên những ràng buộc gốc:
   `Schedule.build`.
 - `Config` kẹp biên ngay trong bộ khởi tạo — bên JS việc này nằm ở
   `sanitizeConfig`, ở đây kiểu dữ liệu gánh luôn nên không quên gọi được.
+
+## Chạy app
+
+```bash
+cd ios
+xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+  -destination 'platform=iOS Simulator,name=iPhone 17' build
+```
+
+Project viết tay, không dùng XcodeGen hay Tuist — giữ đúng nguyên tắc không kéo
+dependency build về. Thư mục `BamGio/` là `PBXFileSystemSynchronizedRootGroup`,
+tức là **thêm file .swift vào đó là Xcode tự nhận**, không phải sửa
+`project.pbxproj`.
+
+`BamGioCore` gắn vào bằng `XCLocalSwiftPackageReference` — một bản duy nhất,
+app và `swift test` dùng chung.
+
+Nếu Xcode không nằm ở `/Applications` (ví dụ `Xcode-beta.app` trong
+`~/Downloads`), trỏ bằng biến môi trường, khỏi cần `sudo xcode-select`:
+
+```bash
+DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
+```
+
+## Kiến trúc phía app
+
+- `BamGioCore.Engine` — logic thuần, không biết gì về SwiftUI.
+- `WorkoutModel` — `@Observable`, nối engine với SwiftUI, giữ nhịp vẽ 100ms
+  bằng một `Task`. Nhịp này thuần tuý là chuyện VẼ: nó trôi hay bị bóp cũng
+  không ảnh hưởng độ chính xác, vì `sync()` tính lại từ đồng hồ thực.
+- `TimerScreen` — chỉ vẽ, không giữ state buổi tập, đúng như `views/` bên PWA.
+- `PhaseTheme` — màu và nhãn tiếng Việt, cổng sang từ `src/js/theme.js`. Trong
+  đó `describeRepSet` giữ nguyên luật "pha nghỉ đếm theo hiệp SẮP tới".
 
 ## Mốc Date — đọc trước khi viết widget
 
