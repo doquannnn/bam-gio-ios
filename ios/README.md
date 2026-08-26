@@ -11,6 +11,7 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 | Mốc `Date` cho Live Activity | ✅ xong |
 | Xcode project + màn hình đếm giờ | ✅ chạy trên simulator |
 | Âm thanh (`AVAudioSession` + bíp tự sinh) | ✅ session đã kiểm, **chưa nghe thử** |
+| UI test bấm nút thật | ✅ 6 bài |
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ✅ một dòng |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
 | Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm |
@@ -87,6 +88,47 @@ DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
 - `TimerScreen` — chỉ vẽ, không giữ state buổi tập, đúng như `views/` bên PWA.
 - `PhaseTheme` — màu và nhãn tiếng Việt, cổng sang từ `src/js/theme.js`. Trong
   đó `describeRepSet` giữ nguyên luật "pha nghỉ đếm theo hiệp SẮP tới".
+
+## UI test
+
+```bash
+cd ios
+xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
+```
+
+`BamGioUITests` bấm nút thật trên simulator. Nó canh đúng phần mà biên dịch sạch
+KHÔNG bao giờ bắt được: nút có bấm được không, nhãn có đổi không, tạm dừng thì số
+có đứng lại không, bỏ qua hết lịch có ra màn hình hoàn thành không.
+
+Cần vì hai lẽ: `swift test` chỉ chạm tới `BamGioCore`, còn công cụ điều khiển
+simulator thì phụ thuộc môi trường (xem mục dưới). UI test chạy được ở mọi nơi có
+Xcode.
+
+Các phần tử có `accessibilityIdentifier`: `phaseLabel`, `bigNumber`, `repSet`,
+`nextPhase`, `doneIcon`, `primaryButton`, `skipButton`, `resetButton`. Đổi tên
+là test đỏ.
+
+Test còn lưu ảnh màn hình vào `NSTemporaryDirectory()` của runner. Lấy ra:
+
+```bash
+find ~/Library/Developer/CoreSimulator/Devices/<UDID>/data/Containers/Data/Application \
+  -name 'bamgio-*.png'
+```
+
+⚠️ Bỏ qua HẾT lịch mặc định tốn **24** lần bấm, không phải 23: 24 pha ⇒ 23 lần
+nhảy để tới pha cuối, rồi 1 lần nữa mới kết thúc buổi tập.
+
+## Panel điều khiển simulator từ Claude Code
+
+Công cụ này đọc `xcode-select` **một lần lúc khởi động phiên** rồi nhớ luôn. Đổi
+`xcode-select` giữa chừng thì nó vẫn tìm ở chỗ cũ, và báo lỗi không nạp được
+`SimulatorKit.framework`. Cách xử: đặt `xcode-select` cho đúng TRƯỚC, rồi mới mở
+phiên Claude Code.
+
+Đừng chữa bằng symlink từ đường dẫn cũ sang chỗ mới: `attach` sẽ chạy, nhưng
+`screenshot` crash liên tục vì framework của Apple nạp qua bundle symlink bị
+chặn. Đã thử, phải gỡ.
 
 ## Âm thanh — đánh đổi của bản web đã biến mất
 

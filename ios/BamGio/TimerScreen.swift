@@ -40,6 +40,7 @@ struct TimerScreen: View {
                 .font(.system(size: 15, weight: .bold))
                 .tracking(3)
                 .foregroundStyle(theme.color)
+                .accessibilityIdentifier("phaseLabel")
             if !theme.sub.isEmpty {
                 Text(theme.sub)
                     .font(.system(size: 15))
@@ -61,12 +62,14 @@ struct TimerScreen: View {
                 Image(systemName: "trophy.fill")
                     .font(.system(size: 64))
                     .foregroundStyle(theme.color)
+                    .accessibilityIdentifier("doneIcon")
             } else {
                 Text(fmtRemainMs(snapshot.phaseRemainMs))
                     .font(.system(size: 76, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.white)
                     .contentTransition(.numericText(countsDown: true))
+                    .accessibilityIdentifier("bigNumber")
             }
         }
         .frame(maxWidth: 320)
@@ -78,10 +81,12 @@ struct TimerScreen: View {
             Text(describeRepSet(snapshot.phase, snapshot.nextPhase, snapshot.cfg))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
+                .accessibilityIdentifier("repSet")
 
             Text("Tiếp theo: \(describeNext(snapshot.nextPhase))")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("nextPhase")
 
             ProgressView(value: snapshot.totalFraction)
                 .tint(theme.color)
@@ -103,6 +108,7 @@ struct TimerScreen: View {
                     .background(theme.color, in: .rect(cornerRadius: 16))
                     .foregroundStyle(.black)
             }
+            .accessibilityIdentifier("primaryButton")
 
             HStack(spacing: 12) {
                 Button(action: model.skip) {
@@ -110,11 +116,13 @@ struct TimerScreen: View {
                     // .bordered vẽ nền ôm sát nhãn, đặt ngoài thì nút vẫn co lại.
                     Text("Bỏ qua").frame(maxWidth: .infinity)
                 }
+                .accessibilityIdentifier("skipButton")
                 .disabled(snapshot.status == .ready || snapshot.status == .done)
 
                 Button(action: model.reset) {
                     Text("Đặt lại").frame(maxWidth: .infinity)
                 }
+                .accessibilityIdentifier("resetButton")
                 .disabled(snapshot.status == .ready)
             }
             .font(.system(size: 16, weight: .semibold))
