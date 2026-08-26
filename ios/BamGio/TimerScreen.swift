@@ -105,15 +105,22 @@ struct TimerScreen: View {
             }
 
             HStack(spacing: 12) {
-                Button("Bỏ qua", action: model.skip)
-                    .disabled(snapshot.status == .ready || snapshot.status == .done)
-                Button("Đặt lại", action: model.reset)
-                    .disabled(snapshot.status == .ready)
+                Button(action: model.skip) {
+                    // .frame phải nằm trên NHÃN, không phải trên Button: kiểu
+                    // .bordered vẽ nền ôm sát nhãn, đặt ngoài thì nút vẫn co lại.
+                    Text("Bỏ qua").frame(maxWidth: .infinity)
+                }
+                .disabled(snapshot.status == .ready || snapshot.status == .done)
+
+                Button(action: model.reset) {
+                    Text("Đặt lại").frame(maxWidth: .infinity)
+                }
+                .disabled(snapshot.status == .ready)
             }
             .font(.system(size: 16, weight: .semibold))
             .buttonStyle(.bordered)
+            .controlSize(.large)
             .tint(.white)
-            .frame(maxWidth: .infinity)
         }
     }
 }

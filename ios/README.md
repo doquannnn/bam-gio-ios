@@ -9,14 +9,23 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 |---|---|
 | `BamGioCore` — logic thuần (đếm giờ, dựng lịch, định dạng) | ✅ xong, đã đối chiếu với bản JS |
 | Mốc `Date` cho Live Activity | ✅ xong |
-| Xcode project + màn hình đếm giờ | ✅ build sạch, **chưa chạy thử** |
+| Xcode project + màn hình đếm giờ | ✅ chạy trên simulator |
 | Âm thanh (`AVAudioSession`) | ⏳ chưa làm |
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ⏳ chưa làm |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
 | Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm |
 
-⚠️ Màn hình đếm giờ mới chỉ **biên dịch sạch**, chưa ai nhìn thấy nó chạy —
-runtime simulator lúc đó chưa tải xong. Chạy thử là việc đầu tiên phải làm.
+⚠️ Mới kiểm được trạng thái **sẵn sàng**. Chưa bấm thử nút nào, nên phần đang
+chạy (vòng tròn vơi dần, đổi màu sang xanh khi vào pha tập, màn hình hoàn thành)
+vẫn chưa ai nhìn thấy.
+
+Muốn điều khiển app từ Claude Code thì `xcode-select` toàn hệ thống phải trỏ vào
+Xcode thật — biến `DEVELOPER_DIR` không đủ, vì công cụ điều khiển đọc thiết lập
+toàn hệ thống:
+
+```bash
+sudo xcode-select -s /Users/doquan/Downloads/Xcode-beta.app/Contents/Developer
+```
 
 ## BamGioCore
 
@@ -52,6 +61,15 @@ tức là **thêm file .swift vào đó là Xcode tự nhận**, không phải s
 
 `BamGioCore` gắn vào bằng `XCLocalSwiftPackageReference` — một bản duy nhất,
 app và `swift test` dùng chung.
+
+⚠️ Lần cài đầu tiên sau khi tải runtime mới có thể mất **hơn 2 phút** — simulator
+đang dựng cache lần đầu, không phải treo. Đừng ngắt giữa chừng: `simctl` bị
+`SIGTERM` sẽ để lại khoá, và mọi lệnh sau đó đứng hình. Lỡ dính thì:
+
+```bash
+pkill -9 -f simctl
+killall -9 com.apple.CoreSimulator.CoreSimulatorService
+```
 
 Nếu Xcode không nằm ở `/Applications` (ví dụ `Xcode-beta.app` trong
 `~/Downloads`), trỏ bằng biến môi trường, khỏi cần `sudo xcode-select`:
