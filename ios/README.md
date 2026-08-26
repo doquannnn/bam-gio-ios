@@ -15,6 +15,8 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ✅ một dòng |
 | Live Activity — widget khoá màn hình | ✅ đã xem chạy thật trên simulator |
 | Live Activity — Dynamic Island | ⚠️ viết xong, **simulator không hiện được** (xem dưới) |
+| Icon app | ✅ lấy từ icon PWA |
+| Chạy trên iPhone thật | ⏳ **chờ bạn đăng nhập Apple ID** — xem mục dưới |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
 
 Muốn điều khiển app từ Claude Code thì `xcode-select` toàn hệ thống phải trỏ vào
@@ -46,19 +48,18 @@ Giữ nguyên những ràng buộc gốc:
 
 ## Việc tiếp theo — bắt đầu từ đây
 
-Làm **màn hình cài đặt**: `Config` hiện vẫn cứng ở mặc định (3 rep × 4 hiệp ×
+**1. Đưa app lên iPhone thật.** Mọi thứ phía code đã xong; chỉ còn khâu ký, mà
+khâu đó cần Apple ID của bạn. Xem mục "Cài lên iPhone thật" bên dưới. Cắm được
+máy rồi thì có ba thứ chờ kiểm mà simulator không trả lời được: Dynamic Island,
+tiếng bíp, và chuyện app có sống nổi suốt một buổi tập lúc khoá máy hay không.
+
+**2. Màn hình cài đặt.** `Config` hiện vẫn cứng ở mặc định (3 rep × 4 hiệp ×
 30s, nghỉ hiệp 15s, nghỉ rep 60s, chuẩn bị 10s), chưa có chỗ sửa và chưa lưu
 xuống đĩa. Bên PWA việc này nằm ở `src/js/prefs.js` + `views/`, cứ cổng sang.
 
 `Config` đã tự kẹp biên trong bộ khởi tạo và đã `Codable` (khoá thiếu thì lùi về
 mặc định, không ném lỗi), nên phía lưu trữ chỉ còn là `UserDefaults` + `JSONEncoder`.
 `WorkoutModel.config` có `didSet` nạp lại lịch, nên gắn vào là chạy.
-
-Còn nợ chưa kiểm:
-
-- **Chưa ai nghe thử tiếng bíp.** Mở app trên simulator bấm "Bắt đầu" là biết,
-  nhớ mở volume máy Mac.
-- **Dynamic Island chưa ai nhìn thấy** — simulator chặn, phải thử trên máy thật.
 
 ## Chạy app
 
@@ -91,6 +92,72 @@ Nếu Xcode không nằm ở `/Applications` (ví dụ `Xcode-beta.app` trong
 ```bash
 DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
 ```
+
+## Cài lên iPhone thật
+
+Đây là chỗ **bắt buộc phải có bạn** — ký code cần Apple ID, mà mật khẩu thì
+Claude Code không nhập được. Kiểm nhanh xem máy đã có gì chưa:
+
+```bash
+security find-identity -v -p codesigning
+```
+
+Ra `0 valid identities found` nghĩa là chưa đăng nhập Apple ID vào Xcode.
+
+### Làm một lần
+
+1. **Xcode → Settings → Accounts → "+" → Apple ID**, đăng nhập. Tài khoản
+   thường (miễn phí) là đủ, không cần trả 99 đô.
+2. Mở `ios/BamGio.xcodeproj`. Chọn target **BamGio** → tab
+   **Signing & Capabilities** → **Team** = tên bạn (Personal Team). Làm y hệt
+   cho target **BamGioWidget** — thiếu bước này thì widget không ký được và cả
+   app không cài được.
+3. Trên iPhone: **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**
+   → bật → máy khởi động lại.
+4. Cắm cáp, mở khoá iPhone, bấm **Tin cậy** máy Mac này.
+5. Trong Xcode chọn iPhone của bạn ở thanh thiết bị rồi bấm ▶.
+6. Lần chạy đầu iPhone sẽ chặn: **Cài đặt → Cài đặt chung → VPN & Quản lý thiết
+   bị** → tin cậy chứng chỉ nhà phát triển.
+
+Xong bước 2, dòng lệnh cũng chạy được (`DEVELOPMENT_TEAM` lấy từ Xcode):
+
+```bash
+xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+  -destination 'platform=iOS,name=<tên iPhone>' \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=XXXXXXXXXX build
+```
+
+Thiếu `-allowProvisioningUpdates` là Xcode không tự tạo profile được.
+
+⚠️ **Tài khoản miễn phí: profile hết hạn sau 7 ngày.** App vẫn nằm trên máy
+nhưng mở lên là văng. Cắm lại vào Mac và chạy lại là xong. Muốn khỏi phiền thì
+mới cần Apple Developer Program (99 đô/năm, profile 1 năm, và có TestFlight).
+
+Bundle ID đang là `com.doquan.bamgio` và `com.doquan.bamgio.widget`. Đổi thì
+phải đổi cả hai, và ID của widget **bắt buộc** có ID của app làm tiền tố.
+
+### Đã chuẩn bị sẵn
+
+- Biên dịch cho kiến trúc máy thật đã sạch:
+  `xcodebuild -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`.
+- Icon app đã có (`BamGio/Assets.xcassets/AppIcon.appiconset`), lấy từ icon của
+  bản PWA — xem `README.txt` trong đó. Trước đó app cài lên là một ô trắng trơn.
+- Deployment target 17.0, chỉ iPhone (`TARGETED_DEVICE_FAMILY = 1`).
+- Live Activity không cần entitlement gì thêm, nên tài khoản miễn phí vẫn chạy.
+
+### Cắm được máy thật rồi thì kiểm ba thứ này
+
+Đây là ba chỗ simulator không trả lời được:
+
+1. **Dynamic Island** — simulator chặn hẳn (xem mục Live Activity).
+2. **Tiếng bíp** — chưa ai nghe. Nhớ thử cả khi gạt công tắc Silent, và trong
+   lúc đang nghe nhạc app khác.
+3. **Khoá máy suốt một buổi tập dài.** Simulator giữ tiến trình sống thoải mái,
+   iPhone thật thì khắt khe hơn. `AVAudioEngine` chạy liên tục từ lúc bấm "Bắt
+   đầu" nên CoreAudio vẫn kéo buffer đều — về lý là đủ để giữ app sống. Nếu
+   thực tế widget đứng hình giữa chừng thì đó chính là chỗ hỏng: app bị treo,
+   `Activity.update` không gọi được nữa. Con số vẫn chạy (hệ thống tự đếm),
+   nhưng nhãn pha thì kẹt lại.
 
 ## Kiến trúc phía app
 
