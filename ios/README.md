@@ -13,19 +13,16 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 | Âm thanh (`AVAudioSession` + bíp tự sinh) | ✅ session đã kiểm, **chưa nghe thử** |
 | UI test bấm nút thật | ✅ 6 bài |
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ✅ một dòng |
+| Live Activity — widget khoá màn hình | ✅ đã xem chạy thật trên simulator |
+| Live Activity — Dynamic Island | ⚠️ viết xong, **simulator không hiện được** (xem dưới) |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
-| Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm |
-
-⚠️ Mới kiểm được trạng thái **sẵn sàng**. Chưa bấm thử nút nào, nên phần đang
-chạy (vòng tròn vơi dần, đổi màu sang xanh khi vào pha tập, màn hình hoàn thành)
-vẫn chưa ai nhìn thấy.
 
 Muốn điều khiển app từ Claude Code thì `xcode-select` toàn hệ thống phải trỏ vào
 Xcode thật — biến `DEVELOPER_DIR` không đủ, vì công cụ điều khiển đọc thiết lập
 toàn hệ thống:
 
 ```bash
-sudo xcode-select -s /Users/doquan/Downloads/Xcode-beta.app/Contents/Developer
+sudo xcode-select -s /Applications/Xcode-beta.app/Contents/Developer
 ```
 
 ## BamGioCore
@@ -49,27 +46,19 @@ Giữ nguyên những ràng buộc gốc:
 
 ## Việc tiếp theo — bắt đầu từ đây
 
-Làm **Live Activity** (widget khoá màn hình + Dynamic Island). Mọi điều kiện cần
-đã xong: mốc `Date` có và đã test, audio session đã chốt, `UIBackgroundModes`
-đã bật.
+Làm **màn hình cài đặt**: `Config` hiện vẫn cứng ở mặc định (3 rep × 4 hiệp ×
+30s, nghỉ hiệp 15s, nghỉ rep 60s, chuẩn bị 10s), chưa có chỗ sửa và chưa lưu
+xuống đĩa. Bên PWA việc này nằm ở `src/js/prefs.js` + `views/`, cứ cổng sang.
 
-Các bước:
+`Config` đã tự kẹp biên trong bộ khởi tạo và đã `Codable` (khoá thiếu thì lùi về
+mặc định, không ném lỗi), nên phía lưu trữ chỉ còn là `UserDefaults` + `JSONEncoder`.
+`WorkoutModel.config` có `didSet` nạp lại lịch, nên gắn vào là chạy.
 
-1. Thêm target Widget Extension vào `BamGio.xcodeproj`. Project viết tay —
-   xem cách target `BamGioUITests` được thêm ở commit "Thêm UI test bấm nút
-   thật", làm tương tự (`com.apple.product-type.app-extension` + WidgetKit).
-2. `ActivityAttributes` với ContentState mang: `phaseInterval`, `pauseDate`,
-   nhãn pha, màu, chuỗi Rep/Hiệp.
-3. Widget dùng `Text(timerInterval:pauseTime:countsDown:)` — **đừng** cập nhật
-   mỗi giây, đọc mục "Mốc Date" bên dưới trước khi viết.
-4. `WorkoutModel` gọi `Activity.request` lúc bắt đầu, `Activity.update` ở sự
-   kiện `.phase`, `Activity.end` lúc xong hoặc đặt lại.
+Còn nợ chưa kiểm:
 
-Sau đó mới tới màn hình cài đặt: hiện `Config` vẫn đang cứng ở mặc định
-(3 rep × 4 hiệp × 30s), chưa có chỗ sửa và chưa lưu xuống đĩa.
-
-Còn nợ chưa kiểm: **chưa ai nghe thử tiếng bíp**. Mở app trên simulator bấm
-"Bắt đầu" là biết, nhớ mở volume máy Mac.
+- **Chưa ai nghe thử tiếng bíp.** Mở app trên simulator bấm "Bắt đầu" là biết,
+  nhớ mở volume máy Mac.
+- **Dynamic Island chưa ai nhìn thấy** — simulator chặn, phải thử trên máy thật.
 
 ## Chạy app
 
@@ -111,7 +100,11 @@ DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
   không ảnh hưởng độ chính xác, vì `sync()` tính lại từ đồng hồ thực.
 - `TimerScreen` — chỉ vẽ, không giữ state buổi tập, đúng như `views/` bên PWA.
 - `PhaseTheme` — màu và nhãn tiếng Việt, cổng sang từ `src/js/theme.js`. Trong
-  đó `describeRepSet` giữ nguyên luật "pha nghỉ đếm theo hiệp SẮP tới".
+  đó `describeRepSet` giữ nguyên luật "pha nghỉ đếm theo hiệp SẮP tới". Đây là
+  nguồn duy nhất của bảng màu: widget nhận sẵn `hex`/`label`/`icon` chứ không
+  tự tra.
+- `LiveActivityController` — dịch `EngineSnapshot` sang ContentState của widget
+  và quyết định khi nào được đẩy cập nhật. Xem mục Live Activity.
 
 ## UI test
 
@@ -178,7 +171,7 @@ Nên công tắc "Nghe nhạc app khác" ở đây chỉ còn là sở thích, k
 đánh đổi nữa.
 
 `.playback` cộng với `UIBackgroundModes = audio` còn giữ tiến trình sống lúc
-khoá máy — điều kiện cần để sau này gọi `Activity.update` khi chuyển pha.
+khoá máy — nhờ vậy `Activity.update` gọi được khi chuyển pha. Đã chạy thật.
 
 ⚠️ `INFOPLIST_KEY_UIBackgroundModes` **không phải build setting có thật** — đặt
 nó thì Xcode bỏ qua im lặng. Phải dùng `BamGio-Info.plist` với `INFOPLIST_FILE`;
@@ -200,31 +193,89 @@ UIApplication.shared.isIdleTimerDisabled = on
 Một dòng, thay cho 355 dòng `wake.js` + `wake-video.js`: hai lớp chạy song song,
 watchdog 4 giây, lưới tua ngược, và một file MP4 dài một tiếng.
 
-## Mốc Date — đọc trước khi viết widget
+## Live Activity
 
-`EngineSnapshot` có `phaseInterval`, `workoutInterval` và `pauseDate` để đưa
-thẳng vào `Text(timerInterval:pauseTime:countsDown:)`.
+Widget khoá màn hình + Dynamic Island. Ba mảnh:
 
-**Đừng cập nhật Live Activity mỗi giây.** App bị treo khi khoá máy nên không gọi
-được, và ActivityKit cũng bóp hạn mức cập nhật. `Text(timerInterval:)` tự đếm
-trong tiến trình của hệ thống — app không cần đụng vào.
+```
+BamGioShared/     ← biên dịch vào CẢ app lẫn widget
+  WorkoutActivityAttributes.swift   ← hợp đồng dữ liệu giữa hai bên
+  ColorHex.swift
+BamGioWidget/     ← chỉ widget
+  BamGioWidgetBundle.swift          ← @main
+  WorkoutLiveActivity.swift         ← màn hình khoá + Dynamic Island
+BamGio/
+  LiveActivityController.swift      ← EngineSnapshot → ContentState
+```
+
+`BamGioShared` là `PBXFileSystemSynchronizedRootGroup` được liệt kê trong
+`fileSystemSynchronizedGroups` của **hai** target — Xcode chịu cách này, khỏi
+phải nhân đôi file.
+
+### Luật quan trọng nhất: đừng cập nhật mỗi giây
+
+Con số đếm ngược do `Text(timerInterval:pauseTime:countsDown:)` vẽ. Nó chạy
+trong tiến trình của hệ thống, tính từ hai mốc `Date` tuyệt đối, nên app không
+cần đụng vào. App chỉ đẩy `ContentState` mới khi có thứ đồng hồ tự đếm KHÔNG
+biết: đổi pha, đổi màu, đổi Rep/Hiệp, tạm dừng, chạy tiếp, bỏ qua.
+
+Việc lọc nằm gọn trong `LiveActivityController.apply(_:)`: dựng ContentState rồi
+so với lần trước, khác mới đẩy. Nó được gọi 10 lần mỗi giây mà im lặng suốt cả
+pha — vì mọi mốc `Date` bất biến trong một lần chạy (xem `Engine.originMs`).
+Đã đo trên máy thật: log `liveactivitiesd` chỉ có đúng một `activity update` cho
+mỗi lần chuyển pha, cách nhau đúng bằng độ dài pha.
+
+Đừng gỡ lưới lọc đó ra rồi gọi `Activity.update` thẳng từ chỗ khác.
+
+### Mốc Date
+
+`EngineSnapshot` có sẵn `phaseInterval`, `workoutInterval` và `pauseDate`.
 
 Mấy mốc này dựa trên `Engine.originMs`, tức `now() - elapsed`. Trong suốt một
 lần chạy nó bằng `startTs - baseMs`, một hằng số, nên các Date **không nhảy**
-giữa hai lần sync — kể cả sau khi app bị treo 200 giây rồi tỉnh lại. Nhờ vậy
-ContentState chỉ đổi khi thật sự sang pha mới. Trục chỉ dịch ở đúng bốn chỗ:
-`load`, `reset`, `start` (chạy tiếp sau tạm dừng) và `skip`.
+giữa hai lần sync — kể cả sau khi app bị treo 200 giây rồi tỉnh lại. Trục chỉ
+dịch ở đúng bốn chỗ: `load`, `reset`, `start` (chạy tiếp sau tạm dừng) và `skip`.
 
 ⚠️ `Engine(now:)` **phải trả epoch mili giây**. Tiêm đồng hồ đơn điệu kiểu
 uptime vào là mọi mốc Date sai hết.
 
-Còn việc đổi nhãn pha ("Tập" → "Nghỉ giữa hiệp"), màu và số rep/hiệp thì
-`Text(timerInterval:)` không lo được — phải gọi `Activity.update`. App đang bị
-treo lúc khoá máy, nên cần background mode `audio` giữ tiến trình sống. App vốn
-đã cần thứ đó để bíp lúc khoá máy, nên nó rơi ra miễn phí — nhưng phải chốt
-thiết kế audio session TRƯỚC khi viết widget.
+`staleDate` đặt bằng `phaseEnd` khi đang chạy, `nil` khi dừng: app không kịp đẩy
+cập nhật thì hệ thống làm mờ widget, hơn là để nó đứng ở 0:00 và nói dối.
 
-### Chạy test
+### Sống được lúc khoá máy
+
+Đổi nhãn pha, màu, số Rep/Hiệp thì `Text(timerInterval:)` không lo được — phải
+gọi `Activity.update`, mà muốn gọi được thì tiến trình phải còn sống. Nhờ
+`UIBackgroundModes = audio` (vốn đã cần để bíp lúc khoá máy) nên nó rơi ra miễn
+phí. Log xác nhận: *"Process is doing more than playing background media so is
+permitted to update activity"*, và widget tự đổi từ TẬP sang NGHỈ trong lúc máy
+đang khoá.
+
+### Bẫy đã dính
+
+⚠️ **`@preconcurrency import ActivityKit`.** `Activity` là class thường, không
+`Sendable`, mà `update`/`end` lại là hàm async nonisolated — Swift 6 chặn thẳng
+với *"sending 'activity' risks causing data races"*. Đừng chữa bằng cách bỏ
+`@MainActor` hay rắc `nonisolated(unsafe)`; nới đúng một module là xong.
+
+⚠️ **Đừng đặt `.frame(minWidth:)` trong `compactTrailing`.** Vùng Dynamic Island
+rất hẹp; xin rộng hơn mức hệ thống cho thì cả khoang bị bỏ trống chứ không phải
+chỉ co chữ lại.
+
+⚠️ **Simulator KHÔNG hiện Dynamic Island.** SpringBoard trên simulator này chặn
+hẳn: log ghi `SBSystemApertureCoordinator suppressionForSuppressSystemApertureCompletely`.
+Triệu chứng dễ tưởng là bug của mình: sau khi người dùng bấm Allow, thanh trạng
+thái (giờ, wifi, pin) biến mất và chỗ đó chỉ còn nền trống. Muốn biết widget có
+đúng không thì đọc log `chronod` — thấy `SystemAperture:activity:<uuid>` và
+`keyLineTintColor` là scene đã dựng và đã nhận nội dung. Xem thật thì phải cắm
+máy thật.
+
+ℹ️ iOS hỏi quyền **hai lần**: lần đầu "Allow Live Activities from Bấm giờ?" ngay
+trên platter ở màn hình khoá, ít phút sau hỏi lại "…continue to allow?" với nút
+"Always Allow". Chưa bấm Always Allow thì log còn ghi
+`Authorization options type: First Permission`.
+
+## Chạy test BamGioCore
 
 ```bash
 cd ios/BamGioCore && swift test

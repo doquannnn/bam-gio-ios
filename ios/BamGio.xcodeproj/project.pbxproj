@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		AA0000000000000000000001 /* BamGioCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* BamGioCore */; };
+		AA0000000000000000000003 /* BamGioWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000042 /* BamGioWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,16 +19,26 @@
 			remoteGlobalIDString = AA0000000000000000000050;
 			remoteInfo = BamGio;
 		};
+		AA0000000000000000000093 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000052;
+			remoteInfo = BamGioWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000040 /* BamGio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BamGio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000041 /* BamGioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BamGioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000042 /* BamGioWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BamGioWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AA0000000000000000000010 /* BamGio */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGio; sourceTree = "<group>"; };
 		AA0000000000000000000011 /* BamGioUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioUITests; sourceTree = "<group>"; };
+		AA0000000000000000000012 /* BamGioWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioWidget; sourceTree = "<group>"; };
+		AA0000000000000000000013 /* BamGioShared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioShared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,7 +57,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000027 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000029 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA0000000000000000000003 /* BamGioWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXGroup section */
 		AA0000000000000000000030 = {
@@ -54,6 +86,8 @@
 			children = (
 				AA0000000000000000000010 /* BamGio */,
 				AA0000000000000000000011 /* BamGioUITests */,
+				AA0000000000000000000012 /* BamGioWidget */,
+				AA0000000000000000000013 /* BamGioShared */,
 				AA0000000000000000000031 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +97,7 @@
 			children = (
 				AA0000000000000000000040 /* BamGio.app */,
 				AA0000000000000000000041 /* BamGioUITests.xctest */,
+				AA0000000000000000000042 /* BamGioWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -77,13 +112,16 @@
 				AA0000000000000000000021 /* Sources */,
 				AA0000000000000000000020 /* Frameworks */,
 				AA0000000000000000000022 /* Resources */,
+				AA0000000000000000000029 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA0000000000000000000092 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000010 /* BamGio */,
+				AA0000000000000000000013 /* BamGioShared */,
 			);
 			name = BamGio;
 			packageProductDependencies = (
@@ -113,6 +151,27 @@
 			productName = BamGioUITests;
 			productReference = AA0000000000000000000041 /* BamGioUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AA0000000000000000000052 /* BamGioWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000063 /* Build configuration list for PBXNativeTarget "BamGioWidget" */;
+			buildPhases = (
+				AA0000000000000000000026 /* Sources */,
+				AA0000000000000000000027 /* Frameworks */,
+				AA0000000000000000000028 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000012 /* BamGioWidget */,
+				AA0000000000000000000013 /* BamGioShared */,
+			);
+			name = BamGioWidget;
+			productName = BamGioWidget;
+			productReference = AA0000000000000000000042 /* BamGioWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -149,6 +208,7 @@
 			targets = (
 				AA0000000000000000000050 /* BamGio */,
 				AA0000000000000000000051 /* BamGioUITests */,
+				AA0000000000000000000052 /* BamGioWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -162,6 +222,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0000000000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000028 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -185,6 +252,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000026 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -192,6 +266,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000050 /* BamGio */;
 			targetProxy = AA0000000000000000000091 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000092 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000052 /* BamGioWidget */;
+			targetProxy = AA0000000000000000000093 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -320,6 +399,50 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000086 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BamGioWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.doquan.bamgio.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000087 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BamGioWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.doquan.bamgio.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -346,6 +469,15 @@
 			buildConfigurations = (
 				AA0000000000000000000084 /* Debug */,
 				AA0000000000000000000085 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000063 /* Build configuration list for PBXNativeTarget "BamGioWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000086 /* Debug */,
+				AA0000000000000000000087 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -3,40 +3,34 @@ import BamGioCore
 
 /// Màu và nhãn tiếng Việt cho từng pha. Cổng sang từ `src/js/theme.js`.
 /// Giọng ngắn, không đổi sang tiếng Anh.
+///
+/// Đây là NGUỒN DUY NHẤT của bảng màu và nhãn. Widget khoá màn hình cố tình
+/// không tra bảng này — nó nhận sẵn `hex`, `label`, `icon` qua ContentState,
+/// nên sửa ở đây là cả hai chỗ cùng đổi.
 struct PhaseTheme {
-    let color: Color
-    let dim: Color
+    /// Màu pha, 0xRRGGBB. Giữ dạng số vì còn phải gửi qua ContentState.
+    let hex: UInt32
     let label: String
     let sub: String
-}
+    /// SF Symbol cho Dynamic Island.
+    let icon: String
 
-extension Color {
-    init(hex: UInt32) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255
-        )
-    }
+    var color: Color { Color(hex: hex) }
+    /// Màu nền mờ của vòng tròn.
+    var dim: Color { color.opacity(0.13) }
 }
 
 enum Theme {
     static let prep = PhaseTheme(
-        color: Color(hex: 0xFBBF24), dim: Color(hex: 0xFBBF24).opacity(0.13),
-        label: "CHUẨN BỊ", sub: "Sẵn sàng nào!")
+        hex: 0xFBBF24, label: "CHUẨN BỊ", sub: "Sẵn sàng nào!", icon: "hourglass")
     static let work = PhaseTheme(
-        color: Color(hex: 0x34D399), dim: Color(hex: 0x34D399).opacity(0.13),
-        label: "TẬP", sub: "Cố lên!")
+        hex: 0x34D399, label: "TẬP", sub: "Cố lên!", icon: "figure.run")
     static let restSet = PhaseTheme(
-        color: Color(hex: 0x38BDF8), dim: Color(hex: 0x38BDF8).opacity(0.13),
-        label: "NGHỈ", sub: "Nghỉ giữa hiệp")
+        hex: 0x38BDF8, label: "NGHỈ", sub: "Nghỉ giữa hiệp", icon: "wind")
     static let restRep = PhaseTheme(
-        color: Color(hex: 0x818CF8), dim: Color(hex: 0x818CF8).opacity(0.13),
-        label: "NGHỈ", sub: "Nghỉ giữa rep")
+        hex: 0x818CF8, label: "NGHỈ", sub: "Nghỉ giữa rep", icon: "zzz")
     static let done = PhaseTheme(
-        color: Color(hex: 0x34D399), dim: Color(hex: 0x34D399).opacity(0.13),
-        label: "HOÀN THÀNH", sub: "")
+        hex: 0x34D399, label: "HOÀN THÀNH", sub: "", icon: "trophy.fill")
 
     /// Theme của một pha; nil rơi về theme "tập", đúng như bản JS.
     static func of(_ phase: Phase?) -> PhaseTheme {

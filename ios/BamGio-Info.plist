@@ -8,5 +8,8 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- Bật Live Activity: thiếu khoá này thì Activity.request luôn ném lỗi. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

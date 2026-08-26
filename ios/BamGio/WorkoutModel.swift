@@ -26,6 +26,9 @@ final class WorkoutModel {
     /// Tiếng bíp. Công khai để màn hình cài đặt bật/tắt được.
     @ObservationIgnored let audio = AudioService()
 
+    /// Widget khoá màn hình. Nó tự lọc, chỉ đẩy cập nhật khi có gì thật sự đổi.
+    @ObservationIgnored private let live = LiveActivityController()
+
     @ObservationIgnored private let engine: Engine
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var subscription: Subscription?
@@ -45,6 +48,9 @@ final class WorkoutModel {
             switch event {
             case .change(let s):
                 self.snapshot = s
+                // Mọi ngả đường đều đi qua `.change` — chạy, tạm dừng, bỏ qua,
+                // đặt lại, xong — nên chỉ cần nối widget ở đúng một chỗ này.
+                self.live.apply(s)
             case .phase(let phase, _):
                 self.audio.phaseChange(phase.kind)
             case .countdown:
