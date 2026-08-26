@@ -10,8 +10,8 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 | `BamGioCore` — logic thuần (đếm giờ, dựng lịch, định dạng) | ✅ xong, đã đối chiếu với bản JS |
 | Mốc `Date` cho Live Activity | ✅ xong |
 | Xcode project + màn hình đếm giờ | ✅ chạy trên simulator |
-| Âm thanh (`AVAudioSession`) | ⏳ chưa làm |
-| Giữ màn hình sáng (`isIdleTimerDisabled`) | ⏳ chưa làm |
+| Âm thanh (`AVAudioSession` + bíp tự sinh) | ✅ session đã kiểm, **chưa nghe thử** |
+| Giữ màn hình sáng (`isIdleTimerDisabled`) | ✅ một dòng |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
 | Widget Live Activity (`ActivityAttributes`) | ⏳ chưa làm |
 
@@ -87,6 +87,52 @@ DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
 - `TimerScreen` — chỉ vẽ, không giữ state buổi tập, đúng như `views/` bên PWA.
 - `PhaseTheme` — màu và nhãn tiếng Việt, cổng sang từ `src/js/theme.js`. Trong
   đó `describeRepSet` giữ nguyên luật "pha nghỉ đếm theo hiệp SẮP tới".
+
+## Âm thanh — đánh đổi của bản web đã biến mất
+
+`src/js/audio.js` phải bắt người dùng chọn một trong hai, vì WebKit ánh xạ
+`'transient'`/`'ambient'` về AmbientSound và `'playback'` về MediaPlayback:
+
+- nghe nhạc app khác được, **nhưng** gạt Silent là mất tiếng bíp; hoặc
+- bíp kêu cả khi gạt Silent, **nhưng** iOS cắt nhạc app khác.
+
+`AVAudioSession` cho cả hai cùng lúc:
+
+```swift
+try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+```
+
+Đã kiểm bằng log từ app đang chạy trên simulator:
+
+```
+audio session: category=AVAudioSessionCategoryPlayback mixWithOthers=true
+```
+
+Nên công tắc "Nghe nhạc app khác" ở đây chỉ còn là sở thích, không phải một sự
+đánh đổi nữa.
+
+`.playback` cộng với `UIBackgroundModes = audio` còn giữ tiến trình sống lúc
+khoá máy — điều kiện cần để sau này gọi `Activity.update` khi chuyển pha.
+
+⚠️ `INFOPLIST_KEY_UIBackgroundModes` **không phải build setting có thật** — đặt
+nó thì Xcode bỏ qua im lặng. Phải dùng `BamGio-Info.plist` với `INFOPLIST_FILE`;
+`GENERATE_INFOPLIST_FILE` vẫn bật và các khoá tự sinh vẫn được trộn vào.
+
+⚠️ Kiểm Info.plist thì nhớ `-o -`: `plutil -extract KEY json FILE` **ghi đè
+chính file đó**. Đúng thứ tự an toàn là
+`plutil -extract UIBackgroundModes json -o - <file>`.
+
+Tiếng bíp là sóng sin/vuông tự sinh bằng `AVAudioEngine`, giữ nguyên tần số và
+tiết tấu của `audio.js` — không có file âm thanh nào phải đóng gói.
+
+## Giữ màn hình sáng
+
+```swift
+UIApplication.shared.isIdleTimerDisabled = on
+```
+
+Một dòng, thay cho 355 dòng `wake.js` + `wake-video.js`: hai lớp chạy song song,
+watchdog 4 giây, lưới tua ngược, và một file MP4 dài một tiếng.
 
 ## Mốc Date — đọc trước khi viết widget
 

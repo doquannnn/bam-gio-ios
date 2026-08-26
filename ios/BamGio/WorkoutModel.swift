@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 import BamGioCore
 
 /// Nối `Engine` (thuần, không UI) với SwiftUI.
@@ -22,6 +23,9 @@ final class WorkoutModel {
         }
     }
 
+    /// Tiếng bíp. Công khai để màn hình cài đặt bật/tắt được.
+    @ObservationIgnored let audio = AudioService()
+
     @ObservationIgnored private let engine: Engine
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var subscription: Subscription?
@@ -41,13 +45,20 @@ final class WorkoutModel {
             switch event {
             case .change(let s):
                 self.snapshot = s
+            case .phase(let phase, _):
+                self.audio.phaseChange(phase.kind)
+            case .countdown:
+                self.audio.countdown()
             case .done:
                 self.stopTicking()
-            case .phase, .countdown:
-                // Chỗ này sẽ nối vào âm thanh ở bước sau.
-                break
+                self.keepAwake(false)
+                self.audio.finished()
             }
         }
+
+        // Đặt category ngay lúc mở app: mở app không được cắt nhạc đang phát.
+        // Chỉ đặt category chứ không kích hoạt session nên an toàn.
+        audio.applySession()
     }
 
     deinit {
@@ -71,14 +82,19 @@ final class WorkoutModel {
     func primaryAction() {
         switch snapshot.status {
         case .ready, .paused:
+            audio.activate()
             engine.start()
             startTicking()
+            keepAwake(true)
         case .running:
             engine.pause()
             stopTicking()
+            keepAwake(false)
         case .done:
+            audio.activate()
             engine.restart()
             startTicking()
+            keepAwake(true)
         }
     }
 
@@ -89,6 +105,16 @@ final class WorkoutModel {
     func reset() {
         engine.reset()
         stopTicking()
+        keepAwake(false)
+    }
+
+    /// Giữ màn hình sáng trong lúc đang đếm.
+    ///
+    /// Một dòng. Bên PWA việc này ngốn 355 dòng `wake.js` + `wake-video.js`:
+    /// hai lớp chạy song song, watchdog 4 giây, lưới tua ngược, và một file MP4
+    /// dài một tiếng — tất cả chỉ để lách chỗ Safari không cho.
+    private func keepAwake(_ on: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = on
     }
 
     /// App quay lại từ nền: tính lại giờ NGAY, đừng đợi nhịp vẽ kế tiếp.
