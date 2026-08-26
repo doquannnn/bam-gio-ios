@@ -47,6 +47,30 @@ Giữ nguyên những ràng buộc gốc:
 - `Config` kẹp biên ngay trong bộ khởi tạo — bên JS việc này nằm ở
   `sanitizeConfig`, ở đây kiểu dữ liệu gánh luôn nên không quên gọi được.
 
+## Việc tiếp theo — bắt đầu từ đây
+
+Làm **Live Activity** (widget khoá màn hình + Dynamic Island). Mọi điều kiện cần
+đã xong: mốc `Date` có và đã test, audio session đã chốt, `UIBackgroundModes`
+đã bật.
+
+Các bước:
+
+1. Thêm target Widget Extension vào `BamGio.xcodeproj`. Project viết tay —
+   xem cách target `BamGioUITests` được thêm ở commit "Thêm UI test bấm nút
+   thật", làm tương tự (`com.apple.product-type.app-extension` + WidgetKit).
+2. `ActivityAttributes` với ContentState mang: `phaseInterval`, `pauseDate`,
+   nhãn pha, màu, chuỗi Rep/Hiệp.
+3. Widget dùng `Text(timerInterval:pauseTime:countsDown:)` — **đừng** cập nhật
+   mỗi giây, đọc mục "Mốc Date" bên dưới trước khi viết.
+4. `WorkoutModel` gọi `Activity.request` lúc bắt đầu, `Activity.update` ở sự
+   kiện `.phase`, `Activity.end` lúc xong hoặc đặt lại.
+
+Sau đó mới tới màn hình cài đặt: hiện `Config` vẫn đang cứng ở mặc định
+(3 rep × 4 hiệp × 30s), chưa có chỗ sửa và chưa lưu xuống đĩa.
+
+Còn nợ chưa kiểm: **chưa ai nghe thử tiếng bíp**. Mở app trên simulator bấm
+"Bắt đầu" là biết, nhớ mở volume máy Mac.
+
 ## Chạy app
 
 ```bash
