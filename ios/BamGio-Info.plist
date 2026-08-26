@@ -2,14 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Giữ tiến trình sống khi khoá máy: bíp vẫn kêu giữa pha nghỉ, và sau này
-	     Live Activity còn gọi được Activity.update lúc chuyển pha. -->
+	<!-- Giữ tiến trình sống khi khoá máy: bíp vẫn kêu giữa pha nghỉ, và
+	     Live Activity gọi được Activity.update lúc chuyển pha.
+
+	     ⚠️ Xcode XOÁ chú thích trong file này mỗi lần nó tự ghi lại (đổi
+	     Signing chẳng hạn). Mất thì chép lại từ ios/README.md. Đó cũng là lý do
+	     NSSupportsLiveActivities đã dọn sang build setting
+	     INFOPLIST_KEY_NSSupportsLiveActivities — khoá đó có thật, khác với
+	     INFOPLIST_KEY_UIBackgroundModes vốn không tồn tại. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
 	</array>
-	<!-- Bật Live Activity: thiếu khoá này thì Activity.request luôn ném lỗi. -->
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 </dict>
 </plist>

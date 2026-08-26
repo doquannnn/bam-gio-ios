@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -28,6 +28,20 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000029 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA0000000000000000000003 /* BamGioWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		AA0000000000000000000040 /* BamGio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BamGio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000041 /* BamGioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BamGioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -35,10 +49,10 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		AA0000000000000000000010 /* BamGio */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGio; sourceTree = "<group>"; };
-		AA0000000000000000000011 /* BamGioUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioUITests; sourceTree = "<group>"; };
-		AA0000000000000000000012 /* BamGioWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioWidget; sourceTree = "<group>"; };
-		AA0000000000000000000013 /* BamGioShared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BamGioShared; sourceTree = "<group>"; };
+		AA0000000000000000000010 /* BamGio */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BamGio; sourceTree = "<group>"; };
+		AA0000000000000000000011 /* BamGioUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BamGioUITests; sourceTree = "<group>"; };
+		AA0000000000000000000012 /* BamGioWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BamGioWidget; sourceTree = "<group>"; };
+		AA0000000000000000000013 /* BamGioShared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BamGioShared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -65,20 +79,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		AA0000000000000000000029 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				AA0000000000000000000003 /* BamGioWidget.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXGroup section */
 		AA0000000000000000000030 = {
@@ -201,7 +201,6 @@
 			packageReferences = (
 				AA0000000000000000000070 /* XCLocalSwiftPackageReference "BamGioCore" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = AA0000000000000000000031 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -324,12 +323,14 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = 8C9R47832Y;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BamGio-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_FILE = "BamGio-Info.plist";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -351,12 +352,14 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = 8C9R47832Y;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BamGio-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_FILE = "BamGio-Info.plist";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -404,6 +407,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8C9R47832Y;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "BamGioWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";
@@ -426,6 +430,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8C9R47832Y;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "BamGioWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Bấm giờ";

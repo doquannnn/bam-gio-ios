@@ -25,9 +25,17 @@ final class AudioService {
     }
 
     private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    /// Node phát tiếng bíp.
+    private let beeper = AVAudioPlayerNode()
+    /// Node phát vòng im lặng giữ app sống — xem `startKeepAlive()`.
+    ///
+    /// PHẢI là node RIÊNG. Một `AVAudioPlayerNode` phát các buffer nối đuôi
+    /// nhau chứ không trộn; nhét vòng lặp vô tận vào chung node với tiếng bíp
+    /// là mọi tiếng bíp xếp sau nó và không bao giờ tới lượt.
+    private let keeper = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var started = false
+    private var keepAliveOn = false
 
     /// Một nốt trong chuỗi bíp.
     private struct Note {
@@ -74,15 +82,62 @@ final class AudioService {
 
     private func startEngine() {
         guard !started else { return }
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        for node in [beeper, keeper] {
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+        }
         do {
             try engine.start()
-            player.play()
+            beeper.play()
             started = true
         } catch {
             log.error("engine không chạy: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    // MARK: - giữ app sống lúc khoá máy
+
+    /// Phát một vòng im lặng, lặp vô tận, suốt buổi tập.
+    ///
+    /// LÝ DO — đã đo trên iPhone thật, đừng gỡ: `UIBackgroundModes = audio` chỉ
+    /// giữ tiến trình sống khi app THẬT SỰ đang phát tiếng. App này bíp vài lần
+    /// rồi im, nên iOS thu quyền chạy nền lại giữa chừng. Hậu quả không phải là
+    /// sai giờ — `Engine` tính từ đồng hồ thực nên mở lên là đúng ngay — mà là
+    /// Live Activity đứng hình: con số vẫn đếm vì hệ thống tự đếm, nhưng nhãn
+    /// pha kẹt ở pha cũ rồi nằm luôn ở 0:00.
+    ///
+    /// Im lặng ở đây là im lặng số (toàn mẫu 0), lại đi kèm `.mixWithOthers`,
+    /// nên không đè lên nhạc app khác và không làm nhạc nhỏ đi.
+    ///
+    /// KHÔNG phụ thuộc `isMuted`: tắt tiếng là tắt tiếng bíp, không phải cho
+    /// phép Live Activity sai.
+    func startKeepAlive() {
+        startEngine()
+        guard started, !keepAliveOn, let silence = silentBuffer() else { return }
+        keeper.scheduleBuffer(silence, at: nil, options: .loops)
+        keeper.play()
+        keepAliveOn = true
+        log.info("keep-alive: bật")
+    }
+
+    /// Thôi giữ. Gọi khi tạm dừng, đặt lại, hoặc xong buổi — hết buổi tập thì
+    /// không có lý do gì bắt máy chạy tiếp.
+    func stopKeepAlive() {
+        guard keepAliveOn else { return }
+        keeper.stop()
+        keepAliveOn = false
+        log.info("keep-alive: tắt")
+    }
+
+    /// Một giây toàn mẫu 0.
+    private func silentBuffer() -> AVAudioPCMBuffer? {
+        let frames = AVAudioFrameCount(format.sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
+              let out = buffer.floatChannelData?[0]
+        else { return nil }
+        buffer.frameLength = frames
+        for i in 0..<Int(frames) { out[i] = 0 }
+        return buffer
     }
 
     // MARK: - các tiếng bíp
@@ -124,8 +179,8 @@ final class AudioService {
         guard !isMuted, !notes.isEmpty else { return }
         startEngine()
         guard started, let buffer = render(notes) else { return }
-        player.scheduleBuffer(buffer, at: nil, options: [])
-        if !player.isPlaying { player.play() }
+        beeper.scheduleBuffer(buffer, at: nil, options: [])
+        if !beeper.isPlaying { beeper.play() }
     }
 
     private func render(_ notes: [Note]) -> AVAudioPCMBuffer? {

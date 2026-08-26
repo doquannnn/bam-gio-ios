@@ -57,7 +57,7 @@ final class WorkoutModel {
                 self.audio.countdown()
             case .done:
                 self.stopTicking()
-                self.keepAwake(false)
+                self.setRunning(false)
                 self.audio.finished()
             }
         }
@@ -91,16 +91,16 @@ final class WorkoutModel {
             audio.activate()
             engine.start()
             startTicking()
-            keepAwake(true)
+            setRunning(true)
         case .running:
             engine.pause()
             stopTicking()
-            keepAwake(false)
+            setRunning(false)
         case .done:
             audio.activate()
             engine.restart()
             startTicking()
-            keepAwake(true)
+            setRunning(true)
         }
     }
 
@@ -111,16 +111,23 @@ final class WorkoutModel {
     func reset() {
         engine.reset()
         stopTicking()
-        keepAwake(false)
+        setRunning(false)
     }
 
-    /// Giữ màn hình sáng trong lúc đang đếm.
-    ///
-    /// Một dòng. Bên PWA việc này ngốn 355 dòng `wake.js` + `wake-video.js`:
-    /// hai lớp chạy song song, watchdog 4 giây, lưới tua ngược, và một file MP4
-    /// dài một tiếng — tất cả chỉ để lách chỗ Safari không cho.
-    private func keepAwake(_ on: Bool) {
+    /// Bật/tắt hai thứ chỉ cần khi bộ đếm đang chạy. Cùng một vòng đời nên gom
+    /// một chỗ — thiếu một trong hai là hỏng theo hai kiểu khác nhau.
+    private func setRunning(_ on: Bool) {
+        // Giữ màn hình sáng khi người ta đang nhìn.
+        //
+        // Một dòng. Bên PWA việc này ngốn 355 dòng `wake.js` + `wake-video.js`:
+        // hai lớp chạy song song, watchdog 4 giây, lưới tua ngược, và một file
+        // MP4 dài một tiếng — tất cả chỉ để lách chỗ Safari không cho.
         UIApplication.shared.isIdleTimerDisabled = on
+
+        // Giữ tiến trình sống khi người ta KHÔNG nhìn (khoá máy, đút túi).
+        // Không có nó thì iOS treo app giữa buổi và Live Activity đứng hình —
+        // đã đo trên iPhone thật. Chi tiết ở `AudioService.startKeepAlive`.
+        if on { audio.startKeepAlive() } else { audio.stopKeepAlive() }
     }
 
     /// App quay lại từ nền: tính lại giờ NGAY, đừng đợi nhịp vẽ kế tiếp.

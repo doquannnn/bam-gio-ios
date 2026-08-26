@@ -13,10 +13,12 @@ vẫn chạy trên Netlify như cũ và là đường lui khi profile ký có v�
 | Âm thanh (`AVAudioSession` + bíp tự sinh) | ✅ session đã kiểm, **chưa nghe thử** |
 | UI test bấm nút thật | ✅ 6 bài |
 | Giữ màn hình sáng (`isIdleTimerDisabled`) | ✅ một dòng |
-| Live Activity — widget khoá màn hình | ✅ đã xem chạy thật trên simulator |
-| Live Activity — Dynamic Island | ⚠️ viết xong, **simulator không hiện được** (xem dưới) |
+| Live Activity — widget khoá màn hình | ✅ đã xem chạy trên iPhone thật |
+| Live Activity — Dynamic Island | ✅ đã xem chạy trên iPhone thật |
 | Icon app | ✅ lấy từ icon PWA |
-| Chạy trên iPhone thật | ⏳ **chờ bạn đăng nhập Apple ID** — xem mục dưới |
+| Chạy trên iPhone thật | ✅ đã ký, cài, chạy |
+| Giữ app sống lúc khoá máy | ⚠️ **có lỗi thật, đã viết cách sửa, CHƯA kiểm** |
+| Tiếng bíp | ⚠️ chưa ai nghe |
 | Màn hình cài đặt + lưu cài đặt | ⏳ chưa làm |
 
 Muốn điều khiển app từ Claude Code thì `xcode-select` toàn hệ thống phải trỏ vào
@@ -48,12 +50,16 @@ Giữ nguyên những ràng buộc gốc:
 
 ## Việc tiếp theo — bắt đầu từ đây
 
-**1. Đưa app lên iPhone thật.** Mọi thứ phía code đã xong; chỉ còn khâu ký, mà
-khâu đó cần Apple ID của bạn. Xem mục "Cài lên iPhone thật" bên dưới. Cắm được
-máy rồi thì có ba thứ chờ kiểm mà simulator không trả lời được: Dynamic Island,
-tiếng bíp, và chuyện app có sống nổi suốt một buổi tập lúc khoá máy hay không.
+**1. Kiểm cái vá "giữ app sống".** Đây là lỗi THẬT đã đo được trên iPhone, và
+bản sửa đã viết nhưng CHƯA ai xác nhận nó chạy. Xem mục "Chạy nền: lỗi đã đo
+được" bên dưới. Cách kiểm: bấm Bắt đầu, khoá máy, để yên vài phút, rồi nhìn
+màn hình khoá — widget phải đang ở đúng pha hiện tại, không kẹt ở pha cũ và
+không nằm ở `0:00`.
 
-**2. Màn hình cài đặt.** `Config` hiện vẫn cứng ở mặc định (3 rep × 4 hiệp ×
+**2. Nghe thử tiếng bíp.** Vẫn chưa ai nghe. Thử cả ba tình huống: gạt im lặng
+(phải vẫn kêu), đang nghe nhạc app khác (nhạc phải chạy tiếp), và lúc khoá máy.
+
+**3. Màn hình cài đặt.** `Config` hiện vẫn cứng ở mặc định (3 rep × 4 hiệp ×
 30s, nghỉ hiệp 15s, nghỉ rep 60s, chuẩn bị 10s), chưa có chỗ sửa và chưa lưu
 xuống đĩa. Bên PWA việc này nằm ở `src/js/prefs.js` + `views/`, cứ cổng sang.
 
@@ -95,69 +101,122 @@ DEVELOPER_DIR=~/Downloads/Xcode-beta.app/Contents/Developer xcodebuild …
 
 ## Cài lên iPhone thật
 
-Đây là chỗ **bắt buộc phải có bạn** — ký code cần Apple ID, mà mật khẩu thì
-Claude Code không nhập được. Kiểm nhanh xem máy đã có gì chưa:
+Đã làm được rồi. Máy: **iPhone 17, iOS 27.0**, UDID
+`00008150-0019256E1AE1401C`. Team `8C9R47832Y` (Personal Team, tài khoản miễn
+phí), đã ghi sẵn vào cả bốn config trong `project.pbxproj`.
+
+### Toàn bộ vòng lặp, làm được từ dòng lệnh
+
+Không cần bấm gì trong Xcode nữa:
 
 ```bash
-security find-identity -v -p codesigning
-```
-
-Ra `0 valid identities found` nghĩa là chưa đăng nhập Apple ID vào Xcode.
-
-### Làm một lần
-
-1. **Xcode → Settings → Accounts → "+" → Apple ID**, đăng nhập. Tài khoản
-   thường (miễn phí) là đủ, không cần trả 99 đô.
-2. Mở `ios/BamGio.xcodeproj`. Chọn target **BamGio** → tab
-   **Signing & Capabilities** → **Team** = tên bạn (Personal Team). Làm y hệt
-   cho target **BamGioWidget** — thiếu bước này thì widget không ký được và cả
-   app không cài được.
-3. Trên iPhone: **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**
-   → bật → máy khởi động lại.
-4. Cắm cáp, mở khoá iPhone, bấm **Tin cậy** máy Mac này.
-5. Trong Xcode chọn iPhone của bạn ở thanh thiết bị rồi bấm ▶.
-6. Lần chạy đầu iPhone sẽ chặn: **Cài đặt → Cài đặt chung → VPN & Quản lý thiết
-   bị** → tin cậy chứng chỉ nhà phát triển.
-
-Xong bước 2, dòng lệnh cũng chạy được (`DEVELOPMENT_TEAM` lấy từ Xcode):
-
-```bash
+# build + ký
 xcodebuild -project BamGio.xcodeproj -scheme BamGio \
-  -destination 'platform=iOS,name=<tên iPhone>' \
-  -allowProvisioningUpdates DEVELOPMENT_TEAM=XXXXXXXXXX build
+  -destination 'platform=iOS,id=00008150-0019256E1AE1401C' \
+  -allowProvisioningUpdates build
+
+# cài
+xcrun devicectl device install app --device 00008150-0019256E1AE1401C \
+  <DerivedData>/Build/Products/Debug-iphoneos/BamGio.app
+
+# chạy (--terminate-existing để khỏi dính bản đang mở)
+xcrun devicectl device process launch --device 00008150-0019256E1AE1401C \
+  --terminate-existing com.doquan.bamgio
+
+# CHỤP MÀN HÌNH MÁY THẬT — thứ quý nhất ở đây
+xcrun devicectl device capture screenshot \
+  --device 00008150-0019256E1AE1401C --destination shot.png
+
+# xem tiến trình còn đó không
+xcrun devicectl device info processes --device 00008150-0019256E1AE1401C \
+  | grep -i bamgio
 ```
 
-Thiếu `-allowProvisioningUpdates` là Xcode không tự tạo profile được.
+⚠️ `capture screenshot` dùng `--destination`, không phải `--output`.
+
+⚠️ **Màn hình tắt thì ảnh ra đen thui.** Muốn chụp màn hình khoá phải có người
+bấm nút nguồn cho sáng lên trước.
+
+⚠️ **`devicectl` KHÔNG bấm hộ được.** Không có lệnh chạm/vuốt cho máy thật, chỉ
+mở app và chụp. Mọi thao tác trên máy đều phải nhờ người.
+
+⚠️ **Tiến trình còn PID KHÔNG có nghĩa app còn chạy.** iOS treo app mà vẫn giữ
+PID. Đã suýt kết luận sai vì chuyện này — xem mục dưới.
+
+### Lấy log từ máy thật: chưa có cách
+
+`log stream --device-name` đã bị gỡ khỏi macOS. `devicectl` không có lệnh
+console cho os_log. Còn hai đường chưa thử: Xcode → Window → Devices and
+Simulators → Open Console (phải bấm tay), hoặc `idevicesyslog` của
+libimobiledevice (phải cài thêm). Chưa có log là chỗ khó nhất khi gỡ lỗi phần
+chạy nền.
+
+### Làm lại từ máy trắng
+
+1. **Xcode → Settings → Accounts → "+" → Apple ID.** Tài khoản miễn phí là đủ.
+2. **Cắm máy trước, chọn Team sau.** Tài khoản miễn phí chỉ tạo chứng chỉ khi
+   phải ký cho một máy CỤ THỂ; chưa cắm máy thì bấm gì cũng ra
+   `0 valid identities found`.
+3. Pair: `xcrun devicectl manage pair --device <udid>`.
+4. iPhone → Cài đặt → Quyền riêng tư & Bảo mật → **Chế độ nhà phát triển** →
+   bật → khởi động lại. Mục này chỉ hiện ra SAU khi đã có công cụ thử kết nối.
+5. Xcode: mở **`BamGio.xcodeproj`** (mở cả thư mục dự án thì không có trình sửa
+   PROJECT/TARGETS, ô Team không tồn tại) → chọn project ở cột trái → target
+   **BamGio** dưới nhóm TARGETS → tab **Signing & Capabilities** → **Team**.
+   Chỉ cần làm target app; Team ID rồi chép tay sang config của widget.
+6. Lần chạy đầu iPhone chặn với *"profile has not been explicitly trusted"* →
+   Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → tin cậy chứng chỉ.
+
+⚠️ **Xcode ghi đè `project.pbxproj` và `BamGio-Info.plist` khi đổi Signing.** Nó
+hạ `objectVersion` 77 → 70, sắp xếp lại các section, **xoá sạch chú thích trong
+file plist**, và dời `NSSupportsLiveActivities` sang build setting
+`INFOPLIST_KEY_NSSupportsLiveActivities`. Không có gì hỏng, nhưng đọc diff xong
+nhớ chép lại chú thích.
 
 ⚠️ **Tài khoản miễn phí: profile hết hạn sau 7 ngày.** App vẫn nằm trên máy
-nhưng mở lên là văng. Cắm lại vào Mac và chạy lại là xong. Muốn khỏi phiền thì
-mới cần Apple Developer Program (99 đô/năm, profile 1 năm, và có TestFlight).
+nhưng mở lên là văng. Cắm lại vào Mac, chạy lại lệnh build+install là xong.
 
-Bundle ID đang là `com.doquan.bamgio` và `com.doquan.bamgio.widget`. Đổi thì
-phải đổi cả hai, và ID của widget **bắt buộc** có ID của app làm tiền tố.
+## Chạy nền: lỗi đã đo được trên máy thật
 
-### Đã chuẩn bị sẵn
+Simulator nói dối chuyện này. Trên simulator app chạy nền thoải mái; trên iPhone
+thật thì **iOS treo app giữa buổi tập**.
 
-- Biên dịch cho kiến trúc máy thật đã sạch:
-  `xcodebuild -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`.
-- Icon app đã có (`BamGio/Assets.xcassets/AppIcon.appiconset`), lấy từ icon của
-  bản PWA — xem `README.txt` trong đó. Trước đó app cài lên là một ô trắng trơn.
-- Deployment target 17.0, chỉ iPhone (`TARGETED_DEVICE_FAMILY = 1`).
-- Live Activity không cần entitlement gì thêm, nên tài khoản miễn phí vẫn chạy.
+### Triệu chứng
 
-### Cắm được máy thật rồi thì kiểm ba thứ này
+Bấm Bắt đầu, khoá máy. Vài phút sau nhìn màn hình khoá: widget kẹt ở pha cũ, con
+số nằm ở `0:00`. Mở app lên thì nó nhảy về đúng trạng thái ngay lập tức.
 
-Đây là ba chỗ simulator không trả lời được:
+Sai giờ thì KHÔNG — `Engine` tính từ đồng hồ thực nên một lần `sync()` là đúng.
+Đã chứng minh: bỏ máy 10 phút rồi mở ra, app hiện đúng "HOÀN THÀNH,
+Rep 3/3 · Hiệp 4/4, còn lại 0:00". Cái sai là widget: `Text(timerInterval:)` tự
+đếm được (hệ thống vẽ) nhưng nhãn pha, màu, số Rep/Hiệp thì phải có
+`Activity.update` — mà app bị treo thì không gọi được.
 
-1. **Dynamic Island** — simulator chặn hẳn (xem mục Live Activity).
-2. **Tiếng bíp** — chưa ai nghe. Nhớ thử cả khi gạt công tắc Silent, và trong
-   lúc đang nghe nhạc app khác.
-3. **Khoá máy suốt một buổi tập dài.** Simulator giữ tiến trình sống thoải mái,
-   iPhone thật thì khắt khe hơn. `AVAudioEngine` chạy liên tục từ lúc bấm "Bắt
-   đầu" nên CoreAudio vẫn kéo buffer đều — về lý là đủ để giữ app sống. Nếu
-   thực tế widget đứng hình giữa chừng thì đó chính là chỗ hỏng: app bị treo,
-   `Activity.update` không gọi được nữa. Con số vẫn chạy (hệ thống tự đếm),
-   nhưng nhãn pha thì kẹt lại.
+### Bằng chứng chốt
+
+Lúc buổi tập kết thúc, `.done` KHÔNG chạy. Nếu app còn sống trong nền thì
+`Activity.end` đã gọi và widget đã tan rồi hiện cúp. Nó chỉ chạy khi mở app lên.
+
+Đừng dùng "tiến trình còn PID" làm bằng chứng — iOS treo app mà vẫn giữ PID.
+
+### Nguyên nhân
+
+`UIBackgroundModes = audio` chỉ giữ tiến trình sống khi app **thật sự đang phát
+tiếng**. App này bíp vài lần rồi im, giữa các lần là im lặng số, nên iOS thu lại
+quyền chạy nền.
+
+### Cách sửa — ĐÃ VIẾT, CHƯA KIỂM
+
+`AudioService.startKeepAlive()`: phát một buffer im lặng dài 1 giây, lặp vô tận,
+suốt buổi tập. `WorkoutModel.setRunning(_:)` bật/tắt nó cùng lúc với
+`isIdleTimerDisabled` — hai thứ có cùng vòng đời.
+
+Phải là **node riêng**. `AVAudioPlayerNode` phát các buffer nối đuôi chứ không
+trộn, nên nhét vòng lặp vô tận vào chung node với tiếng bíp là mọi tiếng bíp xếp
+sau nó và không bao giờ tới lượt. Nên có `beeper` và `keeper`.
+
+**Chưa ai xác nhận cái này chạy.** Nếu kiểm mà vẫn kẹt thì bước tiếp là lấy cho
+được log của máy (xem trên) để đọc xem iOS nói gì, đừng đoán tiếp.
 
 ## Kiến trúc phía app
 
@@ -260,6 +319,10 @@ UIApplication.shared.isIdleTimerDisabled = on
 Một dòng, thay cho 355 dòng `wake.js` + `wake-video.js`: hai lớp chạy song song,
 watchdog 4 giây, lưới tua ngược, và một file MP4 dài một tiếng.
 
+Nằm trong `WorkoutModel.setRunning(_:)`, chung chỗ với vòng im lặng giữ app
+sống. Hai thứ khác nhau — một cái cho lúc người ta ĐANG nhìn, một cái cho lúc
+KHÔNG nhìn — nhưng cùng vòng đời nên gom một hàm.
+
 ## Live Activity
 
 Widget khoá màn hình + Dynamic Island. Ba mảnh:
@@ -312,11 +375,11 @@ cập nhật thì hệ thống làm mờ widget, hơn là để nó đứng ở 
 ### Sống được lúc khoá máy
 
 Đổi nhãn pha, màu, số Rep/Hiệp thì `Text(timerInterval:)` không lo được — phải
-gọi `Activity.update`, mà muốn gọi được thì tiến trình phải còn sống. Nhờ
-`UIBackgroundModes = audio` (vốn đã cần để bíp lúc khoá máy) nên nó rơi ra miễn
-phí. Log xác nhận: *"Process is doing more than playing background media so is
-permitted to update activity"*, và widget tự đổi từ TẬP sang NGHỈ trong lúc máy
-đang khoá.
+gọi `Activity.update`, mà muốn gọi được thì tiến trình phải còn sống.
+
+⚠️ Trên simulator chuyện này chạy ngon và tôi đã tưởng là xong. **Trên iPhone
+thật thì không** — iOS treo app giữa buổi. Đọc mục "Chạy nền: lỗi đã đo được
+trên máy thật" trước khi tin bất cứ điều gì ở đây.
 
 ### Bẫy đã dính
 
@@ -332,10 +395,9 @@ chỉ co chữ lại.
 ⚠️ **Simulator KHÔNG hiện Dynamic Island.** SpringBoard trên simulator này chặn
 hẳn: log ghi `SBSystemApertureCoordinator suppressionForSuppressSystemApertureCompletely`.
 Triệu chứng dễ tưởng là bug của mình: sau khi người dùng bấm Allow, thanh trạng
-thái (giờ, wifi, pin) biến mất và chỗ đó chỉ còn nền trống. Muốn biết widget có
-đúng không thì đọc log `chronod` — thấy `SystemAperture:activity:<uuid>` và
-`keyLineTintColor` là scene đã dựng và đã nhận nội dung. Xem thật thì phải cắm
-máy thật.
+thái (giờ, wifi, pin) biến mất và chỗ đó chỉ còn nền trống. Đừng đi sửa code vì
+chuyện này — trên iPhone thật nó hiện đúng, đã chụp ảnh xác nhận: icon pha bên
+trái, số đếm bên phải, keyline đúng màu pha.
 
 ℹ️ iOS hỏi quyền **hai lần**: lần đầu "Allow Live Activities from Bấm giờ?" ngay
 trên platter ở màn hình khoá, ít phút sau hỏi lại "…continue to allow?" với nút
