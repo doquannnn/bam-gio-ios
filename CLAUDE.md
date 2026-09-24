@@ -1,6 +1,17 @@
 # CLAUDE.md
 
-Hướng dẫn cho Claude Code khi làm việc trong repo này.
+Hướng dẫn tương thích cho Claude Code khi làm việc trong repo này.
+
+## Codex và Claude Code
+
+- `AGENTS.md` là bản hướng dẫn chính. `CLAUDE.md` là bản tương thích
+  cho Claude Code.
+- Khi thay đổi quy ước chung, cập nhật cả hai file trong cùng commit;
+  chỉ khác tên agent hoặc cú pháp đặc thù.
+- Cấu hình Codex nằm trong `.codex/`; cấu hình Claude Code nằm trong
+  `.claude/`. Xem `agent-settings.md` trước khi đổi một trong hai bên.
+- Không thêm skill/agent/rule chỉ để dự phòng. Chỉ tách workflow thành
+  skill khi nó lặp lại và có đầu vào/đầu ra rõ ràng.
 
 ## Project là gì
 
@@ -210,8 +221,9 @@ dependency nào để cài, nên bước này không hỏng vì mạng.
 **Quy tắc cho Claude Code — quan trọng nhất file này:**
 - **KHÔNG BAO GIỜ tự chạy `git push`** khi chưa được yêu cầu rõ ràng bằng lời.
   Không có ngoại lệ "sửa nhỏ nên push luôn cho tiện". Mỗi push là 15 credit.
-- Sửa code xong thì **commit vào `main` ở local rồi dừng lại**, báo đã commit và
-  chờ. Commit không tốn gì; chỉ push mới tốn.
+- Sửa code xong thì **commit vào nhánh hiện tại ở local rồi dừng lại**,
+  báo nhánh và commit để người dùng duyệt. Commit không tốn gì; chỉ
+  push `main` mới kích hoạt production deploy.
 - Trước khi commit: chạy `npm test` (đã bao gồm build) rồi `npm run stamp`, và
   commit luôn `public/index.html` + `public/sw.js` đã cập nhật.
 - Gom nhiều commit rồi push một lần. Người dùng nói "deploy đi" / "push đi" thì mới
