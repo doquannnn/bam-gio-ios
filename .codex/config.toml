@@ -1,0 +1,7 @@
+# Mặc định an toàn cho repo. Codex chỉ nạp file này khi project đã được trust.
+# Không ghim model để tôn trọng lựa chọn của người dùng trong app/CLI.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
