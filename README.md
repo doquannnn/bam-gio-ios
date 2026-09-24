@@ -1,85 +1,83 @@
-# Bấm giờ tập luyện
+# Bấm Giờ — iOS native
 
-PWA bấm giờ tập theo **rep · hiệp · nghỉ**, giữ màn hình luôn sáng, chạy offline,
-đặt icon trên home screen iPhone.
+SwiftUI app + WidgetKit/ActivityKit extension, iPhone iOS 17 trở lên. Không dùng
+dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
 
-Không dependency runtime, không framework. Source chia module ES trong `src/`,
-build gộp lại thành đúng một file `public/index.html` tự chứa.
+## Phạm vi hiện tại
 
-## Cấu trúc
+- Cấu trúc và cài đặt giống PWA: chuẩn bị → rep → hiệp → nghỉ.
+- Bắt đầu, tạm dừng, tiếp tục, bỏ qua pha và kết thúc.
+- Live Activity đếm ngược **toàn buổi** trên màn hình khoá và Dynamic Island.
+  Dynamic Island chỉ có trên iPhone hỗ trợ; máy khác vẫn có màn hình khoá.
+- Đồng hồ hệ thống `Text(timerInterval:)` tiếp tục hiển thị khi app xuống nền.
+  Không dùng vòng lặp chạy nền, âm thanh câm hay yêu cầu giữ màn hình sáng.
+- Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
+  đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
+- Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
 
-```
-src/                  ← SỬA Ở ĐÂY
-  index.html          ← khung trang, có 2 mốc @inject
-  styles.css
-  js/
-    app.js            ← điểm vào, nối mọi thứ lại
-    engine.js         ← máy trạng thái bộ đếm (thuần, đồng hồ tiêm vào)
-    schedule.js       ← dựng danh sách pha từ cài đặt (thuần)
-    store.js  prefs.js ← cài đặt người dùng + lưu xuống localStorage
-    wake.js           ← giữ màn hình sáng, 2 lớp + watchdog
-    audio.js          ← tiếng bíp bằng Web Audio
-    format.js  theme.js  icons.js  dom.js
-    views/            ← chỉ vẽ, không giữ state buổi tập
-public/               ← THƯ MỤC DEPLOY, do máy sinh ra, đừng sửa tay
-scripts/
-  build.mjs           ← gộp src/ → public/index.html
-  dev.mjs             ← build + theo dõi + phục vụ localhost:8080
-  stamp-sw.mjs        ← đóng dấu version cache vào sw.js
-  make-wake-video.mjs ← sinh lại video mồi giữ màn hình sáng
-tests/                ← node --test, không cần cài gì
-```
+Đây là bản native đầu tiên, chưa chuyển âm thanh/haptic và tuỳ chọn trộn nhạc của
+PWA. Cài đặt PWA không tự chuyển sang app native.
 
-## Chạy tại máy
+## Giới hạn hệ thống cần biết
 
-```bash
-npm run dev
-```
+Khoá màn hình bằng nút sườn không phải tắt nguồn. Tắt hẳn hoặc khởi động lại điện
+thoại không duy trì Live Activity. Khi vào lại app, phiên lưu sẽ tính lại theo giờ.
 
-Mở http://localhost:8080. Sửa gì trong `src/` là tự build lại, F5 là thấy.
+Live Activity không hiển thị tên pha hiện tại vì iOS có thể treo app ở nền và
+không bảo đảm cập nhật đúng từng ranh giới tập/nghỉ. Đồng hồ toàn buổi vẫn tự đếm.
+Khi hết giờ ở nền, đồng hồ dừng ở 0; Live Activity được kết thúc khi app hoạt động
+lại. Không cam kết tự biến mất đúng giây cuối nếu app bị treo nền/force quit.
+Người dùng hoặc iOS có thể loại bỏ Live Activity. ActivityKit giới hạn một phiên
+Live Activity trong 8 giờ; app báo khi buổi tập vượt giới hạn này.
 
-## Chạy test
+Không dùng BackgroundTasks để giả định có thể được đánh thức đúng từng giây.
+Nếu sau này cần đổi pha ngoài app, phải thiết kế riêng, đánh giá AlarmKit hoặc
+APNs và các giới hạn offline, độ trễ, quyền, ngân sách cập nhật.
 
-```bash
+Tài liệu Apple:
+- https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities
+- https://developer.apple.com/documentation/widgetkit/displaying-dynamic-dates
+
+## Build và test
+
+```sh
+xcodebuild -project ios/BamGio.xcodeproj -scheme BamGio \
+  -sdk iphonesimulator -derivedDataPath /tmp/bamgio-native-build \
+  CODE_SIGNING_ALLOWED=NO build
+xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
+  ios/Shared/Workout.swift ios/Tests/main.swift -o /tmp/bamgio-native-tests
+/tmp/bamgio-native-tests
 npm test
+npm run stamp
 ```
 
-Build lại rồi chạy toàn bộ test bằng `node --test` (có sẵn trong Node, không cài
-thêm gì). Test phủ: dựng lịch tập, máy trạng thái bộ đếm, lưu cài đặt, âm thanh,
-lớp giữ màn hình sáng, và cả kết quả build.
+Chạy máy thật: chọn Apple Development Team cho **cả hai target**, chọn iPhone rồi
+Run. Bundle ID đang dùng `com.doquan.bamgio.native` và
+`com.doquan.bamgio.native.activity`; đổi đồng bộ nếu Team yêu cầu. Chưa cấu hình
+Team, chứng chỉ phát hành, App Store icon hoặc phân phối TestFlight/App Store.
 
-## Deploy
+## Checklist máy thật trước khi phát hành
 
-Netlify theo dõi nhánh `main` của repo GitHub `doquannnn/bam-gio-tap-luyen`,
-auto publishing bật sẵn.
+1. Bật Live Activities cho app, bắt đầu buổi tập, khoá màn hình và kiểm tra đếm
+   ngược toàn buổi vẫn giảm; mở app kiểm tra đúng pha.
+2. Về Home, mở app khác: kiểm tra Island compact, nhấn giữ expanded, chạm mở app.
+3. Tạm dừng: đếm ngược đứng yên trên cả hai bề mặt. Tiếp tục/bỏ qua pha: mốc kết
+   thúc cập nhật. Kết thúc: Live Activity biến mất.
+4. Để buổi ngắn hết ở nền: timer dừng ở 0; vào app thấy hoàn thành và dọn Activity.
+5. Tắt quyền Live Activity: app báo rõ nhưng bộ đếm vẫn chạy.
+6. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
+   thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
 
-```bash
-git commit           # miễn phí, commit bao nhiêu cũng được
-git push origin main # publish lên production NGAY — tốn 15 Netlify credit
-```
+Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài bản native.
 
-Gói Free có 300 credit/tháng ⇒ **tối đa 20 lần push/tháng**. Gom nhiều commit lại rồi
-push một lần; đừng push từng sửa lặt vặt.
+## Kết quả kiểm tra ban đầu
 
-Muốn xem thử trước khi tốn credit thì chạy local (`npm run dev`) chứ đừng push để thử.
-
-Netlify tự chạy `npm run build && npm run stamp` trên máy build của nó.
-
-## Cài lên iPhone
-
-Mở URL bằng **Safari** → Share → **Add to Home Screen**.
-Trên Mac: Safari → *File → Add to Dock*.
-
-## Cập nhật
-
-`scripts/stamp-sw.mjs` tự đóng dấu version cache theo hash nội dung `public/`, chạy
-tự động khi deploy. Sau khi deploy, mở app trên iPhone 2 lần để nhận bản mới.
-
-## Tạo lại icon
-
-```bash
-pip install Pillow
-npm run icons
-```
-
-Chi tiết ràng buộc kỹ thuật và những chỗ dễ vỡ: xem `CLAUDE.md`.
+- Test logic Swift đạt: lịch, ranh giới pha, xuống nền không tick, pause/resume,
+  bỏ qua pha, khôi phục phiên và hoàn thành.
+- 188 test PWA đạt; build và stamp không làm thay đổi nội dung deploy web.
+- Debug app + extension build thành công cho iOS Simulator bằng Xcode 27.
+- Release app + extension build thành công cho iPhone arm64 (chưa ký).
+- Cài và launch thành công trên iPhone 18 Pro Simulator, đã xem ảnh giao diện.
+- Chưa xác nhận thao tác Live Activity/Dynamic Island hoặc khoá màn hình trên
+  thiết bị thật. Máy hiện tại có dịch vụ Simulator nhưng thiếu ứng dụng Simulator
+  trong `Xcode.app/Contents/Developer/Applications`, nên chưa thao tác UI trực tiếp.

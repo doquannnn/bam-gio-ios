@@ -1,0 +1,32 @@
+import Foundation
+
+func check(_ condition: @autoclosure () -> Bool, _ message: String) {
+    guard condition() else { fatalError(message) }
+}
+let epoch = Date(timeIntervalSince1970: 1_000_000)
+let config = WorkoutConfig()
+check(config.phases.count == 24, "Default schedule includes prep, sets and rests")
+check(config.phases.last!.end == 625, "Default duration matches web schedule")
+var session = WorkoutSession(config: config, now: epoch)
+check(session.phase(at: epoch.addingTimeInterval(10))?.title == "Tập", "Exact boundary enters next phase")
+check(session.elapsed(at: epoch.addingTimeInterval(500)) == 500, "No ticks needed while suspended")
+session.pause(at: epoch.addingTimeInterval(42))
+check(session.phase(at: epoch.addingTimeInterval(100))?.title == "Nghỉ giữa hiệp", "Pause synchronizes phase")
+check(session.elapsed(at: epoch.addingTimeInterval(100)) == 42, "Pause freezes time")
+session.resume(at: epoch.addingTimeInterval(100))
+check(session.elapsed(at: epoch.addingTimeInterval(110)) == 52, "Resume excludes pause duration")
+let restored = try JSONDecoder().decode(WorkoutSession.self, from: JSONEncoder().encode(session))
+check(restored.elapsed(at: epoch.addingTimeInterval(110)) == 52, "Relaunch preserves timestamps")
+session.skip(at: epoch.addingTimeInterval(110))
+check(session.elapsed(at: epoch.addingTimeInterval(110)) == 55, "Skip enters next work phase")
+session.pause(at: epoch.addingTimeInterval(111))
+session.skip(at: epoch.addingTimeInterval(120))
+check(session.startedAt == nil && session.accumulated == 85, "Skip while paused stays paused")
+session.resume(at: epoch.addingTimeInterval(200))
+check(session.phase(at: epoch.addingTimeInterval(1000)) == nil, "Completion after background jump")
+check(session.remaining(at: epoch.addingTimeInterval(1000)) == 0, "Never count below zero")
+let short = WorkoutConfig(reps: 1, sets: 1, work: 1, restSet: 0, restRep: 0, prep: 0)
+check(short.phases.count == 1 && short.phases.last!.end == 1, "Zero-length rests omitted")
+check(WorkoutConfig(reps: -1, sets: 999, work: 0).normalized.reps == 1, "Configuration clamps invalid values")
+check(workoutTime(3601) == "1:00:01", "Hour display")
+print("Native workout tests passed")
