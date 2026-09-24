@@ -49,8 +49,6 @@ scripts/
   make-wake-video.mjs     ← sinh lại video mồi giữ màn hình sáng
   make-icons.py           ← tạo lại bộ icon (cần Pillow)
 tests/                    ← node --test
-ios/                      ← app native (SwiftUI) — KHÔNG ảnh hưởng PWA
-  BamGioCore/             ← logic thuần đã port sang Swift, xem ios/README.md
 netlify.toml
 ```
 
@@ -183,21 +181,6 @@ Dùng `node --test` có sẵn, không cài thêm gì. Nguyên tắc khi thêm te
   `createAudio({ win })`. Đồ giả nằm trong `tests/helpers.mjs`.
 - `tests/build.test.mjs` canh kết quả build: không tham chiếu ra mạng, `public/`
   khớp `src/`, mọi `byId()` đều có id thật trong HTML.
-
-## App native trong `ios/`
-
-Đang chuyển dần sang app native cho iPhone. **PWA không bị xoá và không bị sửa** —
-`src/`, `public/`, `tests/`, Netlify giữ nguyên toàn bộ, vẫn là bản đang dùng thật
-và là đường lui khi profile ký của Apple có vấn đề.
-
-Vì vậy: sửa trong `ios/` thì đừng đụng `src/`, và ngược lại. Hai bên là hai bản
-độc lập, không chia sẻ code.
-
-`ios/BamGioCore` là bản port của `engine.js` + `schedule.js` + `format.js` sang
-Swift, giữ nguyên mọi ràng buộc gốc (đặc biệt là **không cộng dồn từng tick**).
-Nó đã được đối chiếu từng dòng với bản JS. Chi tiết trong `ios/README.md`.
-
-`swift test` cần Xcode đầy đủ — Command Line Tools không kèm `Testing.framework`.
 
 ## Quy trình deploy — ĐỌC KỸ, có tốn tiền
 
