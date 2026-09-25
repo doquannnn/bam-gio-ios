@@ -101,5 +101,8 @@ Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài 
 - Đã build/ký HealthKit thành công và cài, mở trên iPhone 17 của người dùng.
 - Test Swift bổ sung kiểm tra ranh giới hiệp/nghỉ/rep, deadline không đổi giữa
   các tick, pause/resume/skip và kích thước payload pha.
-- Việc tự chuyển qua nhiều pha khi khoá màn hình đang chờ kiểm tra trực tiếp;
-  build thành công không được coi là bằng chứng cho chạy nền.
+- Ngày 25/09/2026, người dùng xác nhận thử thành công bản rep/hiệp trên iPhone
+  thật sau khi được hướng dẫn kiểm tra chuyển pha khi khoá màn hình và Dynamic
+  Island. Đây là xác nhận thủ công của người dùng, không phải test tự động.
+- Chưa kiểm chứng đầy đủ các tình huống force quit, khởi động lại, thu hồi quyền
+  hoặc chạy nền kéo dài nhiều giờ; giữ checklist máy thật ở trên cho các lần sau.
