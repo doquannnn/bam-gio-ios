@@ -29,4 +29,32 @@ let short = WorkoutConfig(reps: 1, sets: 1, work: 1, restSet: 0, restRep: 0, pre
 check(short.phases.count == 1 && short.phases.last!.end == 1, "Zero-length rests omitted")
 check(WorkoutConfig(reps: -1, sets: 999, work: 0).normalized.reps == 1, "Configuration clamps invalid values")
 check(workoutTime(3601) == "1:00:01", "Hour display")
+
+
+let liveSession = WorkoutSession(config: config, now: epoch)
+let prepDisplay = liveSession.phaseDisplay(at: epoch.addingTimeInterval(9))!
+check(prepDisplay.title == "Chuẩn bị" && prepDisplay.end == epoch.addingTimeInterval(10), "Prep has its own deadline")
+let workDisplay = liveSession.phaseDisplay(at: epoch.addingTimeInterval(10))!
+check(workDisplay.rep == 1 && workDisplay.set == 1 && workDisplay.end == epoch.addingTimeInterval(40), "First work phase countdown excludes rest")
+check(workDisplay.end == liveSession.phaseDisplay(at: epoch.addingTimeInterval(15))!.end, "Timer deadline is stable across ticks")
+let restDisplay = liveSession.phaseDisplay(at: epoch.addingTimeInterval(40))!
+check(restDisplay.isRest && restDisplay.end == epoch.addingTimeInterval(55), "Rest has its own 15-second countdown")
+let nextSet = liveSession.phaseDisplay(at: epoch.addingTimeInterval(55))!
+check(nextSet.rep == 1 && nextSet.set == 2, "Next set increments on exact boundary")
+let repRest = liveSession.phaseDisplay(at: epoch.addingTimeInterval(175))!
+check(repRest.title == "Nghỉ giữa rep" && repRest.rep == 1 && repRest.set == 4, "Between-rep rest retains completed rep")
+let nextRep = liveSession.phaseDisplay(at: epoch.addingTimeInterval(235))!
+check(nextRep.rep == 2 && nextRep.set == 1 && nextRep.end == epoch.addingTimeInterval(265), "New rep resets set number")
+var frozen = liveSession
+frozen.pause(at: epoch.addingTimeInterval(20))
+check(frozen.phaseDisplay(at: epoch.addingTimeInterval(100))!.pausedRemaining == 20, "Paused phase time excludes paused wall time")
+frozen.resume(at: epoch.addingTimeInterval(100))
+check(frozen.phaseDisplay(at: epoch.addingTimeInterval(105))!.end == epoch.addingTimeInterval(120), "Resume shifts the phase deadline")
+frozen.skip(at: epoch.addingTimeInterval(105))
+check(frozen.phaseDisplay(at: epoch.addingTimeInterval(105))!.end == epoch.addingTimeInterval(120), "Skip starts a full rest phase immediately")
+check(liveSession.phaseDisplay(at: epoch.addingTimeInterval(625)) == nil, "No stale phase after completion")
+let payload = try JSONEncoder().encode(nextRep)
+check(payload.count < 1024, "Phase payload remains far below ActivityKit budget")
+let decodedPhase = try JSONDecoder().decode(WorkoutPhaseDisplay.self, from: payload)
+check(decodedPhase == nextRep, "Phase payload round trip")
 print("Native workout tests passed")

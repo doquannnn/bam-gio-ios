@@ -8,9 +8,9 @@ struct BamGioApp: App {
         WindowGroup {
             ContentView(store: store)
                 .preferredColorScheme(.dark)
-                .task { await store.synchronize() }
+                .task { await store.restore() }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await store.synchronize() } }
+                    if phase == .active { Task { await store.restore() } }
                 }
         }
     }
@@ -35,11 +35,15 @@ struct ContentView: View {
                     } else {
                         settings
                     }
+                    if let message = store.healthMessage {
+                        Label(message, systemImage: "heart.text.clipboard")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
                     if let message = store.activityMessage {
                         Label(message, systemImage: "info.circle")
                             .font(.footnote).foregroundStyle(.orange)
                     }
-                    Label("Màn hình khoá và Dynamic Island hiển thị thời gian còn lại toàn buổi.", systemImage: "lock.iphone")
+                    Label("Theo dõi rep, hiệp và thời gian từng pha ngay trên màn hình khoá.", systemImage: "lock.iphone")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(24)
@@ -48,7 +52,7 @@ struct ContentView: View {
             .navigationTitle("Bấm Giờ")
             .tint(accent)
             .confirmationDialog("Kết thúc buổi tập này?", isPresented: $confirmStop, titleVisibility: .visible) {
-                Button("Kết thúc buổi tập", role: .destructive) { Task { await store.reset() } }
+                Button("Kết thúc và lưu buổi tập", role: .destructive) { Task { await store.reset() } }
             }
         }
     }
@@ -57,6 +61,8 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 22) {
             Text("Sẵn sàng tập luyện?").font(.largeTitle.bold())
             Text("Cài đặt buổi tập").foregroundStyle(.secondary)
+            Text("Buổi tập được lưu vào Sức khoẻ dưới dạng tập thể lực. App chỉ xin quyền ghi Buổi tập, không đọc nhịp tim hay lịch sử sức khoẻ.")
+                .font(.footnote).foregroundStyle(.secondary)
             setting("Số rep", value: $store.config.reps, range: 1...99)
             setting("Hiệp mỗi rep", value: $store.config.sets, range: 1...99)
             setting("Tập (giây)", value: $store.config.work, range: 1...3599)

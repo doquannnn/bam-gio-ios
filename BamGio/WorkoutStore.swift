@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import HealthKit
 
 @MainActor
 final class WorkoutStore: ObservableObject {
@@ -8,8 +9,13 @@ final class WorkoutStore: ObservableObject {
     }
     @Published private(set) var session: WorkoutSession?
     @Published var activityMessage: String?
+    @Published var healthMessage: String?
     @Published private(set) var updating = false
     private let defaults: UserDefaults
+    private let health = HealthWorkout()
+    private var timer: Timer?
+    private var lastPublishedPhase: WorkoutPhase?
+    private var restored = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -17,45 +23,138 @@ final class WorkoutStore: ObservableObject {
             .flatMap { try? JSONDecoder().decode(WorkoutConfig.self, from: $0) }?.normalized ?? WorkoutConfig()
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
+        health.onFailure = { [weak self] message in
+            guard let self else { return }
+            self.healthMessage = message
+            self.session?.pause(at: Date())
+            Task { await self.synchronize() }
+        }
     }
 
     private func save<T: Encodable>(_ value: T, key: String) {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
     }
 
-    func start() async {
+    private func persist() {
+        if let session { save(session, key: "native.session.v1") }
+        else { defaults.removeObject(forKey: "native.session.v1") }
+    }
+
+    func restore() async {
         guard !updating else { return }
-        session = WorkoutSession(config: config, now: Date())
+        if !restored {
+            restored = true
+            updating = true
+            do {
+                let recovered = try await health.recover()
+                if recovered, let session, session.remaining(at: Date()) > 0 {
+                    if session.startedAt == nil { health.pause() }
+                    else { health.resume() }
+                } else if recovered {
+                    try await health.finish(at: Date(), save: false)
+                } else if session?.startedAt != nil, (session?.remaining(at: Date()) ?? 0) > 0 {
+                    self.session?.pause(at: Date())
+                    healthMessage = "Bấm Tiếp tục để khởi động phiên tập nền cho buổi tập đang lưu."
+                }
+            } catch {
+                session?.pause(at: Date())
+                healthMessage = "Không khôi phục được phiên tập nền: \(error.localizedDescription)"
+            }
+            updating = false
+        }
         await synchronize()
     }
+
+    func start() async {
+        guard !updating, session == nil else { return }
+        updating = true
+        do {
+            try await health.authorize()
+            let now = Date()
+            session = WorkoutSession(config: config, now: now)
+            persist()
+            try await health.begin(at: now)
+            healthMessage = nil
+        } catch {
+            session = nil
+            persist()
+            healthMessage = error.localizedDescription
+        }
+        updating = false
+        await synchronize()
+    }
+
     func togglePause() async {
-        guard !updating, var current = session else { return }
-        if current.startedAt == nil { current.resume(at: Date()) }
-        else { current.pause(at: Date()) }
+        guard !updating, var current = session, current.remaining(at: Date()) > 0 else { return }
+        updating = true
+        if current.startedAt == nil {
+            do {
+                if health.active == nil {
+                    try await health.authorize()
+                    try await health.begin(at: Date())
+                } else { health.resume() }
+                current.resume(at: Date())
+                healthMessage = nil
+            } catch { healthMessage = error.localizedDescription }
+        } else {
+            current.pause(at: Date())
+            health.pause()
+        }
         session = current
+        updating = false
         await synchronize()
     }
+
     func skip() async {
         guard !updating, var current = session else { return }
         current.skip(at: Date())
         session = current
         await synchronize()
     }
+
     func reset() async {
         guard !updating else { return }
+        updating = true
+        do { try await health.finish(at: Date(), save: true) }
+        catch { healthMessage = "Không lưu được buổi tập: \(error.localizedDescription)" }
         session = nil
+        updating = false
         await synchronize()
     }
 
-    // Called only on controls, foreground entry and completion, never every tick.
+    private func configureTimer() {
+        let shouldRun = session?.startedAt != nil && (session?.remaining(at: Date()) ?? 0) > 0
+        guard shouldRun else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, !self.updating, let session = self.session else { return }
+                let now = Date()
+                if session.phase(at: now) != self.lastPublishedPhase || session.remaining(at: now) <= 0 {
+                    await self.synchronize()
+                }
+            }
+        }
+        timer?.tolerance = 0.1
+    }
+
+    // System-rendered countdown handles seconds. Publish only at phase changes,
+    // foreground reconciliation, and explicit controls.
     func synchronize() async {
         guard !updating else { return }
         updating = true
-        defer { updating = false }
+        defer { updating = false; configureTimer() }
         let now = Date()
-        if let session { save(session, key: "native.session.v1") }
-        else { defaults.removeObject(forKey: "native.session.v1") }
-
+        persist()
+        lastPublishedPhase = session?.phase(at: now)
+        if let session, session.remaining(at: now) <= 0 {
+            do { try await health.finish(at: now, save: true) }
+            catch { healthMessage = "Buổi tập đã xong nhưng chưa lưu được vào Sức khoẻ: \(error.localizedDescription)" }
+        }
         for activity in Activity<WorkoutAttributes>.activities {
             if activity.attributes.sessionID != session?.id || (session?.remaining(at: now) ?? 0) <= 0 {
                 var final = activity.content.state
@@ -68,8 +167,9 @@ final class WorkoutStore: ObservableObject {
             start: now.addingTimeInterval(-session.elapsed(at: now)),
             end: session.endDate(at: now),
             pausedRemaining: session.startedAt == nil ? session.remaining(at: now) : nil,
-            finished: false)
-        let content = ActivityContent(state: state, staleDate: session.startedAt == nil ? nil : state.end)
+            finished: false, phase: session.phaseDisplay(at: now))
+        let content = ActivityContent(state: state,
+            staleDate: session.startedAt == nil ? nil : state.phase?.end)
         if let activity = Activity<WorkoutAttributes>.activities.first(where: { $0.attributes.sessionID == session.id }) {
             await activity.update(content)
             return

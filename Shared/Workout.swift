@@ -95,3 +95,33 @@ func workoutTime(_ seconds: TimeInterval) -> String {
     }
     return String(format: "%d:%02d", value / 60, value % 60)
 }
+
+/// Small, time-anchored payload. The system renders the countdown; the app
+/// only publishes a new payload at a phase boundary or a user control action.
+struct WorkoutPhaseDisplay: Codable, Hashable {
+    let title: String
+    let rep: Int
+    let set: Int
+    let reps: Int
+    let sets: Int
+    let start: Date
+    let end: Date
+    let pausedRemaining: TimeInterval?
+
+    var position: String { "Rep \(rep)/\(reps) · Hiệp \(set)/\(sets)" }
+    var compactPosition: String { "R\(rep) H\(set)" }
+    var isRest: Bool { title.hasPrefix("Nghỉ") }
+}
+
+extension WorkoutSession {
+    func phaseDisplay(at now: Date) -> WorkoutPhaseDisplay? {
+        guard let phase = phase(at: now) else { return nil }
+        let elapsed = elapsed(at: now)
+        let anchor = now.addingTimeInterval(-elapsed)
+        return WorkoutPhaseDisplay(title: phase.title, rep: phase.rep, set: phase.set,
+            reps: config.reps, sets: config.sets,
+            start: anchor.addingTimeInterval(phase.start),
+            end: anchor.addingTimeInterval(phase.end),
+            pausedRemaining: startedAt == nil ? phase.end - elapsed : nil)
+    }
+}
