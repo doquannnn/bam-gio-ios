@@ -70,7 +70,8 @@ final class CountdownAudio {
             let attack = min(1, time / 0.006)
             let release = min(1, max(0, duration - time) / 0.025)
             let wave = sin(2 * Double.pi * 1_200 * time)
-            append(Int16(wave * attack * release * Double(Int16.max) * 0.75), to: &data)
+            // Chừa một chút headroom để tiếng tối đa rõ hơn mà không chạm ngưỡng vỡ.
+            append(Int16(wave * attack * release * Double(Int16.max) * 0.95), to: &data)
         }
         return data
     }
