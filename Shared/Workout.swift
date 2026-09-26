@@ -140,4 +140,17 @@ extension WorkoutSession {
             end: anchor.addingTimeInterval(phase.end),
             pausedRemaining: startedAt == nil ? phase.end - elapsed : nil)
     }
+
+    func countdownCueOffsets(at now: Date) -> [TimeInterval] {
+        guard let startedAt else { return [] }
+        return config.phases.flatMap { phase -> [TimeInterval] in
+            let duration = phase.end - phase.start
+            let tickCount = min(3, max(1, Int(ceil(duration))))
+            let phaseEnd = startedAt.addingTimeInterval(phase.end - accumulated)
+            return (1...tickCount).reversed().compactMap { secondsLeft in
+                let offset = phaseEnd.addingTimeInterval(-Double(secondsLeft)).timeIntervalSince(now)
+                return offset >= 0.05 ? offset : nil
+            }
+        }
+    }
 }

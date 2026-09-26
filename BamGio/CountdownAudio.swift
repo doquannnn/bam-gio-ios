@@ -1,83 +1,95 @@
 import AVFAudio
 import Foundation
 
-/// Phát một tiếng tích ngắn mà không giành âm thanh của YouTube/Apple Music.
-/// Dùng `.playback` để vẫn nghe được khi khoá màn hình hoặc bật Silent, còn
-/// `.mixWithOthers` giữ nhạc app khác tiếp tục chạy song song.
+/// Phát toàn bộ các mốc 3-2-1 trên một audio timeline liên tục. Một buffer im
+/// lặng rất nhỏ chạy lặp để audio session không bị iOS treo giữa hai pha; các
+/// tiếng tích được schedule sẵn theo host time và không phụ thuộc Timer nền.
 @MainActor
 final class CountdownAudio {
-    private var player: AVAudioPlayer?
-    private lazy var tickData = Self.makeTickWAV()
+    private let engine = AVAudioEngine()
+    private let silencePlayer = AVAudioPlayerNode()
+    private let tickPlayer = AVAudioPlayerNode()
+    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32,
+                                       sampleRate: 44_100,
+                                       channels: 2,
+                                       interleaved: false)!
+    private var configured = false
 
-    func playTick(volume: Float) {
-        guard volume > 0 else { return }
+    @discardableResult
+    func schedule(offsets: [TimeInterval], volume: Float) -> Bool {
+        stop()
+        guard volume > 0 else { return true }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
+            configureEngineIfNeeded()
 
-            let next = try AVAudioPlayer(data: tickData)
-            // AVAudioPlayer dùng biên độ tuyến tính, trong khi tai người nghe theo
-            // đường cong log. Uốn nhẹ để nửa thanh đã đủ rõ, nhưng vẫn tăng dần
-            // đến mức tối đa và 0 tuyệt đối vẫn im lặng.
-            next.volume = min(1, powf(min(1, max(0, volume)), 0.6))
-            next.prepareToPlay()
-            guard next.play() else {
-                try? session.setActive(false, options: .notifyOthersOnDeactivation)
-                return
-            }
-            player = next
+            guard let silence = makeSilenceBuffer(), let tick = makeTickBuffer() else { return false }
+            silencePlayer.scheduleBuffer(silence, at: nil, options: .loops)
+            tickPlayer.volume = min(1, powf(min(1, max(0, volume)), 0.6))
 
-            Task { [weak self, weak next] in
-                try? await Task.sleep(for: .milliseconds(150))
-                guard let self, self.player === next else { return }
-                self.player = nil
-                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            let startDelay = 0.1
+            let startHost = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: startDelay)
+            for offset in offsets where offset >= 0.05 {
+                let host = startHost + AVAudioTime.hostTime(forSeconds: offset)
+                tickPlayer.scheduleBuffer(tick, at: AVAudioTime(hostTime: host))
             }
+
+            engine.prepare()
+            try engine.start()
+            silencePlayer.play(at: AVAudioTime(hostTime: startHost))
+            tickPlayer.play()
+            return true
         } catch {
-            // Âm báo là tiện ích phụ; lỗi audio không được làm hỏng buổi tập.
+            stop()
+            return false
         }
     }
 
     func stop() {
-        player?.stop()
-        player = nil
+        tickPlayer.stop()
+        silencePlayer.stop()
+        if engine.isRunning { engine.stop() }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private static func makeTickWAV() -> Data {
-        let sampleRate = 44_100
-        let duration = 0.075
-        let sampleCount = Int(Double(sampleRate) * duration)
-        let dataBytes = sampleCount * MemoryLayout<Int16>.size
-        var data = Data()
-
-        data.append(contentsOf: "RIFF".utf8)
-        append(UInt32(36 + dataBytes), to: &data)
-        data.append(contentsOf: "WAVEfmt ".utf8)
-        append(UInt32(16), to: &data)
-        append(UInt16(1), to: &data) // PCM
-        append(UInt16(1), to: &data) // mono
-        append(UInt32(sampleRate), to: &data)
-        append(UInt32(sampleRate * 2), to: &data)
-        append(UInt16(2), to: &data)
-        append(UInt16(16), to: &data)
-        data.append(contentsOf: "data".utf8)
-        append(UInt32(dataBytes), to: &data)
-
-        for index in 0..<sampleCount {
-            let time = Double(index) / Double(sampleRate)
-            let attack = min(1, time / 0.006)
-            let release = min(1, max(0, duration - time) / 0.025)
-            let wave = sin(2 * Double.pi * 1_200 * time)
-            // Chừa một chút headroom để tiếng tối đa rõ hơn mà không chạm ngưỡng vỡ.
-            append(Int16(wave * attack * release * Double(Int16.max) * 0.95), to: &data)
-        }
-        return data
+    private func configureEngineIfNeeded() {
+        guard !configured else { return }
+        engine.attach(silencePlayer)
+        engine.attach(tickPlayer)
+        engine.connect(silencePlayer, to: engine.mainMixerNode, format: format)
+        engine.connect(tickPlayer, to: engine.mainMixerNode, format: format)
+        configured = true
     }
 
-    private static func append<T: FixedWidthInteger>(_ value: T, to data: inout Data) {
-        var littleEndian = value.littleEndian
-        withUnsafeBytes(of: &littleEndian) { data.append(contentsOf: $0) }
+    private func makeSilenceBuffer() -> AVAudioPCMBuffer? {
+        let frames = AVAudioFrameCount(format.sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return nil }
+        buffer.frameLength = frames
+        for channel in 0..<Int(format.channelCount) {
+            buffer.floatChannelData?[channel].initialize(repeating: 0, count: Int(frames))
+        }
+        return buffer
+    }
+
+    private func makeTickBuffer() -> AVAudioPCMBuffer? {
+        let duration = 0.11
+        let frames = AVAudioFrameCount(format.sampleRate * duration)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return nil }
+        buffer.frameLength = frames
+        for index in 0..<Int(frames) {
+            let time = Double(index) / format.sampleRate
+            let attack = min(1, time / 0.004)
+            let release = min(1, max(0, duration - time) / 0.035)
+            let fundamental = sin(2 * Double.pi * 1_050 * time)
+            let harmonics = 0.55 * sin(2 * Double.pi * 2_100 * time)
+                + 0.25 * sin(2 * Double.pi * 3_150 * time)
+            let sample = Float(tanh((fundamental + harmonics) * 1.35) * attack * release * 0.995)
+            for channel in 0..<Int(format.channelCount) {
+                buffer.floatChannelData?[channel][index] = sample
+            }
+        }
+        return buffer
     }
 }

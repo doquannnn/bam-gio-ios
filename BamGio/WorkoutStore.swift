@@ -10,19 +10,28 @@ final class WorkoutStore: ObservableObject {
     @Published var countdownTickVolume: Float {
         didSet {
             defaults.set(countdownTickVolume, forKey: "native.countdownTickVolume.v1")
-            if countdownTickVolume == 0 { countdownAudio.stop() }
+            if countdownTickVolume == 0 {
+                countdownAudio.stop()
+            }
+            audioRefreshTask?.cancel()
+            audioRefreshTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+                self?.refreshCountdownAudio()
+            }
         }
     }
     @Published private(set) var session: WorkoutSession?
     @Published var activityMessage: String?
     @Published var healthMessage: String?
+    @Published var audioMessage: String?
     @Published private(set) var updating = false
     private let defaults: UserDefaults
     private let health = HealthWorkout()
     private let countdownAudio = CountdownAudio()
     private var timer: Timer?
     private var lastPublishedPhase: WorkoutPhase?
-    private var countdownCueTracker = CountdownCueTracker()
+    private var audioRefreshTask: Task<Void, Never>?
     private var restored = false
 
     init(defaults: UserDefaults = .standard) {
@@ -66,8 +75,10 @@ final class WorkoutStore: ObservableObject {
                 if recovered, let session, session.remaining(at: Date()) > 0 {
                     if session.startedAt == nil { health.pause() }
                     else { health.resume() }
+                    healthMessage = nil
                 } else if recovered {
                     try await health.finish(at: Date(), save: false)
+                    healthMessage = nil
                 } else if session?.startedAt != nil, (session?.remaining(at: Date()) ?? 0) > 0 {
                     self.session?.pause(at: Date())
                     healthMessage = "Bấm Tiếp tục để khởi động phiên tập nền cho buổi tập đang lưu."
@@ -132,6 +143,7 @@ final class WorkoutStore: ObservableObject {
     func reset() async {
         guard !updating else { return }
         updating = true
+        audioRefreshTask?.cancel()
         countdownAudio.stop()
         do { try await health.finish(at: Date(), save: true) }
         catch { healthMessage = "Không lưu được buổi tập: \(error.localizedDescription)" }
@@ -147,13 +159,11 @@ final class WorkoutStore: ObservableObject {
             timer = nil
             return
         }
-        playCountdownCueIfNeeded(at: Date())
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, !self.updating, let session = self.session else { return }
                 let now = Date()
-                self.playCountdownCueIfNeeded(at: now)
                 if session.phase(at: now) != self.lastPublishedPhase || session.remaining(at: now) <= 0 {
                     await self.synchronize()
                 }
@@ -162,11 +172,14 @@ final class WorkoutStore: ObservableObject {
         timer?.tolerance = 0.1
     }
 
-    private func playCountdownCueIfNeeded(at now: Date) {
-        guard let session,
-              countdownCueTracker.shouldPlay(for: session, at: now, enabled: countdownTickVolume > 0)
-        else { return }
-        countdownAudio.playTick(volume: countdownTickVolume)
+    private func refreshCountdownAudio(at now: Date = Date()) {
+        guard let session, session.startedAt != nil, session.remaining(at: now) > 0 else {
+            countdownAudio.stop()
+            return
+        }
+        let scheduled = countdownAudio.schedule(
+            offsets: session.countdownCueOffsets(at: now), volume: countdownTickVolume)
+        audioMessage = scheduled ? nil : "Không khởi động được âm thanh nền."
     }
 
     // System-rendered countdown handles seconds. Publish only at phase changes,
@@ -191,6 +204,7 @@ final class WorkoutStore: ObservableObject {
             }
         }
         guard let session, session.remaining(at: now) > 0 else { return }
+        refreshCountdownAudio(at: now)
         let state = WorkoutAttributes.ContentState(
             start: now.addingTimeInterval(-session.elapsed(at: now)),
             end: session.endDate(at: now),

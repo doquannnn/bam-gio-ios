@@ -39,6 +39,10 @@ struct ContentView: View {
                         Label(message, systemImage: "heart.text.clipboard")
                             .font(.footnote).foregroundStyle(.orange)
                     }
+                    if let message = store.audioMessage {
+                        Label(message, systemImage: "speaker.slash")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
                     if let message = store.activityMessage {
                         Label(message, systemImage: "info.circle")
                             .font(.footnote).foregroundStyle(.orange)

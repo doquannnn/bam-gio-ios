@@ -39,6 +39,15 @@ check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(3), en
 check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(4), enabled: true), "Cue at one second")
 check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(7), enabled: true), "Rest phase also gets countdown cue")
 check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(8), enabled: false), "Zero volume disables cue")
+let cueOffsets = cueSession.countdownCueOffsets(at: epoch)
+check(cueOffsets == [2, 3, 4, 7, 8, 9, 12, 13, 14],
+      "Background audio timeline includes 3-2-1 for every phase")
+var shortCueSession = WorkoutSession(config: WorkoutConfig(reps: 1, sets: 1, work: 2,
+                                                             restSet: 0, restRep: 0, prep: 0), now: epoch)
+check(shortCueSession.countdownCueOffsets(at: epoch) == [1],
+      "Short phase starts only the number of ticks that fit")
+shortCueSession.pause(at: epoch)
+check(shortCueSession.countdownCueOffsets(at: epoch).isEmpty, "Paused workout has no background cues")
 check(workoutTime(3601) == "1:00:01", "Hour display")
 
 

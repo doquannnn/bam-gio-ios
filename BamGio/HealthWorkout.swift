@@ -74,8 +74,15 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         return true
     }
 
-    func pause() { active?.pause() }
-    func resume() { active?.resume() }
+    func pause() {
+        guard active?.state == .running else { return }
+        active?.pause()
+    }
+
+    func resume() {
+        guard active?.state == .paused else { return }
+        active?.resume()
+    }
 
     func finish(at date: Date, save: Bool) async throws {
         guard let session = active, let builder else { return }

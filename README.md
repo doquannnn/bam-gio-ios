@@ -119,3 +119,10 @@ Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài 
   máy thật; tính năng hỗ trợ mọi pha và trộn với nhạc app khác.
 - Vẫn giữ kiểm tra máy thật trong checklist cho các tình huống khoá màn hình lâu,
   force quit, thu hồi quyền hoặc thay đổi route âm thanh Bluetooth/AirPlay.
+- Khi app ở nền hoặc màn hình khoá, một `AVAudioEngine` phát audio timeline đã
+  lên lịch trước cho toàn buổi. Session dùng `playback + mixWithOthers` và app
+  khai báo background audio, nên không phụ thuộc Timer/notification volume và
+  vẫn trộn với nhạc app khác. Một buffer im lặng nhỏ giữ timeline sống giữa pha.
+- Khôi phục phiên HealthKit kiểm tra trạng thái trước khi gọi pause/resume; không
+  gọi `resume()` lặp trên một phiên đã `Running`, vì lỗi đó sẽ tạm dừng buổi tập
+  và huỷ các âm thanh nền đã lên lịch.
