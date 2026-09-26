@@ -111,3 +111,11 @@ Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài 
   Island. Đây là xác nhận thủ công của người dùng, không phải test tự động.
 - Chưa kiểm chứng đầy đủ các tình huống force quit, khởi động lại, thu hồi quyền
   hoặc chạy nền kéo dài nhiều giờ; giữ checklist máy thật ở trên cho các lần sau.
+
+## Bản cập nhật tiếng tích 3 giây cuối
+
+- Ngày 26/09/2026, bản Debug đã được build/ký, cài và mở thành công trên iPhone
+  17 của người dùng. Người dùng xác nhận tiếng tích hoạt động sau khi thử trên
+  máy thật; tính năng hỗ trợ mọi pha, công tắc bật/tắt và trộn với nhạc app khác.
+- Vẫn giữ kiểm tra máy thật trong checklist cho các tình huống khoá màn hình lâu,
+  force quit, thu hồi quyền hoặc thay đổi route âm thanh Bluetooth/AirPlay.
