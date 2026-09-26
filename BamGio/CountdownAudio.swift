@@ -17,7 +17,10 @@ final class CountdownAudio {
             try session.setActive(true)
 
             let next = try AVAudioPlayer(data: tickData)
-            next.volume = min(1, max(0, volume))
+            // AVAudioPlayer dùng biên độ tuyến tính, trong khi tai người nghe theo
+            // đường cong log. Uốn nhẹ để nửa thanh đã đủ rõ, nhưng vẫn tăng dần
+            // đến mức tối đa và 0 tuyệt đối vẫn im lặng.
+            next.volume = min(1, powf(min(1, max(0, volume)), 0.6))
             next.prepareToPlay()
             guard next.play() else {
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)
