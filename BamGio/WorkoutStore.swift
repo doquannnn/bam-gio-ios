@@ -7,26 +7,37 @@ final class WorkoutStore: ObservableObject {
     @Published var config: WorkoutConfig {
         didSet { save(config, key: "native.config.v1") }
     }
+    @Published var countdownTicksEnabled: Bool {
+        didSet {
+            defaults.set(countdownTicksEnabled, forKey: "native.countdownTicks.v1")
+            if !countdownTicksEnabled { countdownAudio.stop() }
+        }
+    }
     @Published private(set) var session: WorkoutSession?
     @Published var activityMessage: String?
     @Published var healthMessage: String?
     @Published private(set) var updating = false
     private let defaults: UserDefaults
     private let health = HealthWorkout()
+    private let countdownAudio = CountdownAudio()
     private var timer: Timer?
     private var lastPublishedPhase: WorkoutPhase?
+    private var countdownCueTracker = CountdownCueTracker()
     private var restored = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         config = defaults.data(forKey: "native.config.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutConfig.self, from: $0) }?.normalized ?? WorkoutConfig()
+        countdownTicksEnabled = defaults.object(forKey: "native.countdownTicks.v1") == nil
+            ? true : defaults.bool(forKey: "native.countdownTicks.v1")
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
         health.onFailure = { [weak self] message in
             guard let self else { return }
             self.healthMessage = message
             self.session?.pause(at: Date())
+            self.countdownAudio.stop()
             Task { await self.synchronize() }
         }
     }
@@ -99,6 +110,7 @@ final class WorkoutStore: ObservableObject {
         } else {
             current.pause(at: Date())
             health.pause()
+            countdownAudio.stop()
         }
         session = current
         updating = false
@@ -115,6 +127,7 @@ final class WorkoutStore: ObservableObject {
     func reset() async {
         guard !updating else { return }
         updating = true
+        countdownAudio.stop()
         do { try await health.finish(at: Date(), save: true) }
         catch { healthMessage = "Không lưu được buổi tập: \(error.localizedDescription)" }
         session = nil
@@ -129,17 +142,26 @@ final class WorkoutStore: ObservableObject {
             timer = nil
             return
         }
+        playCountdownCueIfNeeded(at: Date())
         guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, !self.updating, let session = self.session else { return }
                 let now = Date()
+                self.playCountdownCueIfNeeded(at: now)
                 if session.phase(at: now) != self.lastPublishedPhase || session.remaining(at: now) <= 0 {
                     await self.synchronize()
                 }
             }
         }
         timer?.tolerance = 0.1
+    }
+
+    private func playCountdownCueIfNeeded(at now: Date) {
+        guard let session,
+              countdownCueTracker.shouldPlay(for: session, at: now, enabled: countdownTicksEnabled)
+        else { return }
+        countdownAudio.playTick()
     }
 
     // System-rendered countdown handles seconds. Publish only at phase changes,
@@ -152,6 +174,7 @@ final class WorkoutStore: ObservableObject {
         persist()
         lastPublishedPhase = session?.phase(at: now)
         if let session, session.remaining(at: now) <= 0 {
+            countdownAudio.stop()
             do { try await health.finish(at: now, save: true) }
             catch { healthMessage = "Buổi tập đã xong nhưng chưa lưu được vào Sức khoẻ: \(error.localizedDescription)" }
         }

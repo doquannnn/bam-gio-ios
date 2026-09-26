@@ -11,8 +11,11 @@ dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
   tiến độ toàn buổi trên màn hình khoá và Dynamic Island.
   Dynamic Island chỉ có trên iPhone hỗ trợ; máy khác vẫn có màn hình khoá.
 - Đồng hồ hệ thống `Text(timerInterval:)` tự vẽ số giây. HealthKit quản lý phiên
-  tập đang chạy; app kiểm tra mốc thời gian mỗi 0,5 giây và chỉ gửi cập nhật
+  tập đang chạy; app kiểm tra mốc thời gian mỗi 0,2 giây và chỉ gửi cập nhật
   ActivityKit khi đổi pha hoặc người dùng điều khiển. Không phát âm thanh câm.
+- Tiếng tích kêu ở mốc 3, 2, 1 giây cuối của mọi pha, có thể bật/tắt trước hoặc
+  trong buổi tập. Audio session dùng `playback + mixWithOthers`: vẫn nghe được
+  khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
 - Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
   thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
   tập thể lực (`functionalStrengthTraining`) khi hoàn thành hoặc bấm kết thúc.
@@ -21,8 +24,7 @@ dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
 - Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
 
-Đây là bản native đầu tiên, chưa chuyển âm thanh/haptic và tuỳ chọn trộn nhạc của
-PWA. Cài đặt PWA không tự chuyển sang app native.
+Tuỳ chọn tiếng tích native được lưu riêng; cài đặt PWA không tự chuyển sang app native.
 
 ## Giới hạn hệ thống cần biết
 
@@ -73,13 +75,16 @@ hoặc phân phối TestFlight/App Store.
    nghỉ rep 10s. Rút cáp hoặc chạy không debugger; khoá màn hình trên 2 phút.
    Kiểm tra chuyển Tập → Nghỉ → Hiệp 2 → Nghỉ rep → Rep 2, đồng hồ pha reset
    đúng lúc và thanh tiến độ tăng. Lặp với hiệp dài để vượt thời gian nền ngắn.
-2. Về Home, mở app khác: kiểm tra Island compact, nhấn giữ expanded, chạm mở app.
-3. Tạm dừng: đếm ngược đứng yên trên cả hai bề mặt. Tiếp tục/bỏ qua pha: mốc kết
+2. Phát nhạc bằng YouTube/Apple Music rồi chạy các pha 5 giây: xác nhận nhạc không
+   dừng, tiếng tích kêu đúng 3-2-1 khi app mở và khi khoá màn hình. Tắt công tắc
+   giữa buổi và xác nhận các pha sau không còn tiếng tích.
+3. Về Home, mở app khác: kiểm tra Island compact, nhấn giữ expanded, chạm mở app.
+4. Tạm dừng: đếm ngược đứng yên trên cả hai bề mặt. Tiếp tục/bỏ qua pha: mốc kết
    thúc cập nhật. Kết thúc: Live Activity biến mất.
-4. Để buổi ngắn hết ở nền: kiểm tra Activity được dọn và buổi tập được lưu.
+5. Để buổi ngắn hết ở nền: kiểm tra Activity được dọn và buổi tập được lưu.
    Nếu mất cập nhật, ghi lại nhãn cuối cùng/thời điểm rồi mở app xem báo lỗi.
-5. Tắt quyền Live Activity: app báo rõ nhưng bộ đếm vẫn chạy.
-6. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
+6. Tắt quyền Live Activity: app báo rõ nhưng bộ đếm vẫn chạy.
+7. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
    thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
 
 Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài bản native.

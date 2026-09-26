@@ -49,6 +49,22 @@ struct WorkoutPhase: Equatable {
     let end: TimeInterval
 }
 
+/// Chặn tiếng tích trùng khi timer chạy nhiều lần trong cùng một giây.
+/// Khoá gồm phiên + mốc cuối pha + số giây nên pause/resume không kêu lại.
+struct CountdownCueTracker {
+    private var lastKey: String?
+
+    mutating func shouldPlay(for session: WorkoutSession, at now: Date, enabled: Bool) -> Bool {
+        guard enabled, session.startedAt != nil, let phase = session.phase(at: now) else { return false }
+        let secondsLeft = Int(ceil(phase.end - session.elapsed(at: now)))
+        guard (1...3).contains(secondsLeft) else { return false }
+        let key = "\(session.id.uuidString):\(phase.end):\(secondsLeft)"
+        guard key != lastKey else { return false }
+        lastKey = key
+        return true
+    }
+}
+
 // Persist timestamps, never tick counts. A suspended process needs no execution
 // time to recover the exact position when it resumes.
 struct WorkoutSession: Codable, Equatable {

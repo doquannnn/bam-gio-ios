@@ -28,6 +28,17 @@ check(session.remaining(at: epoch.addingTimeInterval(1000)) == 0, "Never count b
 let short = WorkoutConfig(reps: 1, sets: 1, work: 1, restSet: 0, restRep: 0, prep: 0)
 check(short.phases.count == 1 && short.phases.last!.end == 1, "Zero-length rests omitted")
 check(WorkoutConfig(reps: -1, sets: 999, work: 0).normalized.reps == 1, "Configuration clamps invalid values")
+
+var cueTracker = CountdownCueTracker()
+let cueSession = WorkoutSession(config: WorkoutConfig(reps: 1, sets: 2, work: 5,
+                                                       restSet: 5, restRep: 0, prep: 0), now: epoch)
+check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(1), enabled: true), "No cue before final three seconds")
+check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(2), enabled: true), "Cue at three seconds")
+check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(2.2), enabled: true), "No duplicate cue in same second")
+check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(3), enabled: true), "Cue at two seconds")
+check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(4), enabled: true), "Cue at one second")
+check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(7), enabled: true), "Rest phase also gets countdown cue")
+check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(8), enabled: false), "Toggle disables cue")
 check(workoutTime(3601) == "1:00:01", "Hour display")
 
 
