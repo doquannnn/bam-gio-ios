@@ -7,10 +7,10 @@ final class WorkoutStore: ObservableObject {
     @Published var config: WorkoutConfig {
         didSet { save(config, key: "native.config.v1") }
     }
-    @Published var countdownTicksEnabled: Bool {
+    @Published var countdownTickVolume: Float {
         didSet {
-            defaults.set(countdownTicksEnabled, forKey: "native.countdownTicks.v1")
-            if !countdownTicksEnabled { countdownAudio.stop() }
+            defaults.set(countdownTickVolume, forKey: "native.countdownTickVolume.v1")
+            if countdownTickVolume == 0 { countdownAudio.stop() }
         }
     }
     @Published private(set) var session: WorkoutSession?
@@ -29,8 +29,13 @@ final class WorkoutStore: ObservableObject {
         self.defaults = defaults
         config = defaults.data(forKey: "native.config.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutConfig.self, from: $0) }?.normalized ?? WorkoutConfig()
-        countdownTicksEnabled = defaults.object(forKey: "native.countdownTicks.v1") == nil
-            ? true : defaults.bool(forKey: "native.countdownTicks.v1")
+        if defaults.object(forKey: "native.countdownTickVolume.v1") != nil {
+            countdownTickVolume = defaults.float(forKey: "native.countdownTickVolume.v1")
+        } else {
+            // Giữ lựa chọn bật/tắt của bản cũ khi nâng cấp; từ đây chỉ dùng volume.
+            countdownTickVolume = defaults.object(forKey: "native.countdownTicks.v1") == nil ||
+                defaults.bool(forKey: "native.countdownTicks.v1") ? 0.45 : 0
+        }
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
         health.onFailure = { [weak self] message in
@@ -159,9 +164,9 @@ final class WorkoutStore: ObservableObject {
 
     private func playCountdownCueIfNeeded(at now: Date) {
         guard let session,
-              countdownCueTracker.shouldPlay(for: session, at: now, enabled: countdownTicksEnabled)
+              countdownCueTracker.shouldPlay(for: session, at: now, enabled: countdownTickVolume > 0)
         else { return }
-        countdownAudio.playTick()
+        countdownAudio.playTick(volume: countdownTickVolume)
     }
 
     // System-rendered countdown handles seconds. Publish only at phase changes,

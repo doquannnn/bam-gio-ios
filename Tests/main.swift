@@ -38,7 +38,7 @@ check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(2.2),
 check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(3), enabled: true), "Cue at two seconds")
 check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(4), enabled: true), "Cue at one second")
 check(cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(7), enabled: true), "Rest phase also gets countdown cue")
-check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(8), enabled: false), "Toggle disables cue")
+check(!cueTracker.shouldPlay(for: cueSession, at: epoch.addingTimeInterval(8), enabled: false), "Zero volume disables cue")
 check(workoutTime(3601) == "1:00:01", "Hour display")
 
 

@@ -9,14 +9,15 @@ final class CountdownAudio {
     private var player: AVAudioPlayer?
     private lazy var tickData = Self.makeTickWAV()
 
-    func playTick() {
+    func playTick(volume: Float) {
+        guard volume > 0 else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
 
             let next = try AVAudioPlayer(data: tickData)
-            next.volume = 0.45
+            next.volume = min(1, max(0, volume))
             next.prepareToPlay()
             guard next.play() else {
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)

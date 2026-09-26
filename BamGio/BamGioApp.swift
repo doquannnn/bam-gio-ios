@@ -69,13 +69,7 @@ struct ContentView: View {
             setting("Nghỉ giữa hiệp (giây)", value: $store.config.restSet, range: 0...3599)
             setting("Nghỉ giữa rep (giây)", value: $store.config.restRep, range: 0...3599)
             setting("Chuẩn bị (giây)", value: $store.config.prep, range: 0...300)
-            Toggle(isOn: $store.countdownTicksEnabled) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Tích 3 giây cuối mỗi pha")
-                    Text("Phát song song với nhạc từ app khác")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            countdownVolumeControl
             HStack {
                 Text("Tổng thời gian")
                 Spacer()
@@ -134,18 +128,25 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity).padding(10)
                 }.buttonStyle(.borderedProminent)
                 Button("Bỏ qua pha") { Task { await store.skip() } }.buttonStyle(.bordered)
-                Button {
-                    store.countdownTicksEnabled.toggle()
-                } label: {
-                    Label(store.countdownTicksEnabled ? "Tắt tiếng tích" : "Bật tiếng tích",
-                          systemImage: store.countdownTicksEnabled ? "bell.fill" : "bell.slash.fill")
-                }
-                .buttonStyle(.bordered)
-                .accessibilityValue(store.countdownTicksEnabled ? "Đang bật" : "Đang tắt")
+                countdownVolumeControl
                 Button("Kết thúc", role: .destructive) { confirmStop = true }
             } else {
                 Button("Buổi tập mới") { Task { await store.reset() } }.buttonStyle(.borderedProminent)
             }
         }.disabled(store.updating)
+    }
+
+    private var countdownVolumeControl: some View {
+        HStack(spacing: 12) {
+            Image(systemName: store.countdownTickVolume > 0 ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                .foregroundStyle(store.countdownTickVolume > 0 ? accent : .secondary)
+                .frame(width: 22)
+            Text("Tích cuối pha")
+            Slider(value: $store.countdownTickVolume, in: 0...1, step: 0.05)
+                .tint(accent)
+                .frame(maxWidth: 120)
+                .accessibilityLabel("Âm lượng tiếng tích cuối pha")
+                .accessibilityValue("\(Int(store.countdownTickVolume * 100)) phần trăm")
+        }
     }
 }

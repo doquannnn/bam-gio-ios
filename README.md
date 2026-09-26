@@ -13,8 +13,8 @@ dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
 - Đồng hồ hệ thống `Text(timerInterval:)` tự vẽ số giây. HealthKit quản lý phiên
   tập đang chạy; app kiểm tra mốc thời gian mỗi 0,2 giây và chỉ gửi cập nhật
   ActivityKit khi đổi pha hoặc người dùng điều khiển. Không phát âm thanh câm.
-- Tiếng tích kêu ở mốc 3, 2, 1 giây cuối của mọi pha, có thể bật/tắt trước hoặc
-  trong buổi tập. Audio session dùng `playback + mixWithOthers`: vẫn nghe được
+- Tiếng tích kêu ở mốc 3, 2, 1 giây cuối của mọi pha, có thanh âm lượng riêng
+  trước hoặc trong buổi tập; kéo về 0 để im lặng. Audio session dùng `playback + mixWithOthers`: vẫn nghe được
   khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
 - Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
   thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
@@ -77,7 +77,7 @@ hoặc phân phối TestFlight/App Store.
    đúng lúc và thanh tiến độ tăng. Lặp với hiệp dài để vượt thời gian nền ngắn.
 2. Phát nhạc bằng YouTube/Apple Music rồi chạy các pha 5 giây: xác nhận nhạc không
    dừng, tiếng tích kêu đúng 3-2-1 khi app mở và khi khoá màn hình. Tắt công tắc
-   giữa buổi và xác nhận các pha sau không còn tiếng tích.
+   giữa buổi về 0 và xác nhận các pha sau không còn tiếng tích.
 3. Về Home, mở app khác: kiểm tra Island compact, nhấn giữ expanded, chạm mở app.
 4. Tạm dừng: đếm ngược đứng yên trên cả hai bề mặt. Tiếp tục/bỏ qua pha: mốc kết
    thúc cập nhật. Kết thúc: Live Activity biến mất.
@@ -116,6 +116,6 @@ Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài 
 
 - Ngày 26/09/2026, bản Debug đã được build/ký, cài và mở thành công trên iPhone
   17 của người dùng. Người dùng xác nhận tiếng tích hoạt động sau khi thử trên
-  máy thật; tính năng hỗ trợ mọi pha, công tắc bật/tắt và trộn với nhạc app khác.
+  máy thật; tính năng hỗ trợ mọi pha và trộn với nhạc app khác.
 - Vẫn giữ kiểm tra máy thật trong checklist cho các tình huống khoá màn hình lâu,
   force quit, thu hồi quyền hoặc thay đổi route âm thanh Bluetooth/AirPlay.
