@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A11111111111111111111111 /* HealthWorkout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22222222222222222222222; };
 		B11111111111111111111111 /* CountdownAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B22222222222222222222222; };
+		C11111111111111111111111 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C22222222222222222222222 /* Assets.xcassets */; };
 		00000000000000000000000F /* Shared/Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* Shared/Workout.swift */; };
 		000000000000000000000010 /* Shared/WorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* Shared/WorkoutAttributes.swift */; };
 		000000000000000000000011 /* BamGioActivity/BamGioActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* BamGioActivity/BamGioActivity.swift */; };
@@ -46,6 +47,7 @@
 /* Begin PBXFileReference section */
 		A22222222222222222222222 /* HealthWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/HealthWorkout.swift; sourceTree = "<group>"; };
 		B22222222222222222222222 /* CountdownAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/CountdownAudio.swift; sourceTree = "<group>"; };
+		C22222222222222222222222 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = BamGio/Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000001 /* Shared/Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Workout.swift; sourceTree = "<group>"; };
 		000000000000000000000002 /* Shared/WorkoutAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/WorkoutAttributes.swift; sourceTree = "<group>"; };
 		000000000000000000000003 /* BamGio/BamGioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/BamGioApp.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 				000000000000000000000004 /* BamGio/WorkoutStore.swift */,
 				A22222222222222222222222 /* HealthWorkout.swift */,
 				B22222222222222222222222 /* CountdownAudio.swift */,
+				C22222222222222222222222 /* Assets.xcassets */,
 				000000000000000000000005 /* BamGioActivity/BamGioActivity.swift */,
 				000000000000000000000009 /* BamGio/Info.plist */,
 				00000000000000000000000A /* BamGioActivity/Info.plist */,
@@ -179,6 +182,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C11111111111111111111111 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +279,7 @@
 		000000000000000000000017 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8C9R47832Y;
@@ -300,6 +305,7 @@
 		000000000000000000000018 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8C9R47832Y;
