@@ -69,6 +69,49 @@ Run. Bundle ID đang dùng `com.doquan.bamgio.native` và
 `DEVELOPMENT_TEAM` cho cả hai target. Chưa có chứng chỉ phát hành, App Store icon
 hoặc phân phối TestFlight/App Store.
 
+## Gia hạn chữ ký và chẩn đoán lỗi mở app
+
+Bản cài qua Personal Team miễn phí có provisioning profile hạn 7 ngày.
+Profile mới còn hạn trong Xcode trên Mac không chứng minh bản đang cài trên
+iPhone còn hạn: cần build/ký và cài lại để đưa profile mới vào app trên máy.
+Trust/Verify nhà phát triển là điều kiện riêng; không mặc định mọi lần gia hạn
+đều cần bấm Trust hoặc đều đổi chứng chỉ ký.
+
+Khi gặp “Is No Longer Available”, **ghi nhận bằng chứng trước khi cài đè**:
+
+1. Ghi thông báo chính xác, ngày cài bản hiện tại và hạn profile của bản trên
+   iPhone nếu lấy được. Nếu không lấy được, ghi rõ chưa xác minh; không lấy hạn
+   profile trên Mac thay cho hạn của bản trên iPhone.
+2. Kiểm tra Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → Developer App:
+   ghi trạng thái tin cậy/xác minh, nút Trust/Verify nếu có và lỗi khi bấm.
+3. Kiểm tra profile của cả app và Activity extension, chứng chỉ ký và liệu
+   chứng chỉ có thay đổi. Ghi chính xác thao tác nào làm app mở được.
+4. Khi được yêu cầu gia hạn/cài lại, build và cài đè để giữ dữ liệu. Nếu iPhone
+   yêu cầu Trust/Verify, thực hiện trên máy có Internet rồi thử mở lại.
+
+### Sự cố ngày 02/10/2026
+
+- iPhone báo “Bấm Giờ Is No Longer Available”, trong khi Xcode đã có profile
+  mới tạo ngày 02/10. Chưa lấy được profile của bản cũ trước khi cài đè.
+- Build/ký và cài đè app cùng extension lên iPhone 17 thành công. Profile nhúng
+  trong bản mới hết hạn ngày 09/10/2026 lúc 19:53 (giờ Việt Nam).
+- Kiểm tra `codesign` ngoài sandbox xác nhận chữ ký hợp lệ. Tuy nhiên, launch
+  vẫn bị iPhone chặn với lỗi Security liệt kê các khả năng: chữ ký không hợp lệ,
+  thiếu entitlement hoặc profile chưa được người dùng tin cậy. Lỗi này không
+  tự xác định duy nhất nguyên nhân là Trust.
+- Sau khi được hướng dẫn kiểm tra Trust/Verify, người dùng xác nhận mở được
+  app, nhưng chưa nói rõ thao tác nào đã gỡ chặn.
+- Vì vậy, chưa kết luận được lỗi ban đầu là hết hạn hay mất xác minh/tin cậy.
+  Chuỗi “bản cũ hết hạn → cài bản gia hạn → cần Trust/Verify” là giả thuyết,
+  không phải nguyên nhân đã được chứng minh.
+- `devicectl` trong sandbox từng timeout; chạy với quyền được cho phép thấy
+  máy ngay. `codesign` trong sandbox cũng báo lỗi trust/entitlement gây hiểu
+  nhầm, nhưng kiểm tra ngoài sandbox đạt. Không kết luận chữ ký hỏng chỉ từ
+  lỗi trong sandbox.
+
+Nguồn Apple về hạn Personal Team:
+https://developer.apple.com/help/account/basics/about-your-developer-account
+
 ## Checklist máy thật trước khi phát hành
 
 1. Cho phép ghi Buổi tập, bắt đầu với 2 rep × 2 hiệp, tập 10s/nghỉ hiệp 5s/
