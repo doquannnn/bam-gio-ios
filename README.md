@@ -5,6 +5,10 @@ dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
 
 ## Phạm vi hiện tại
 
+- Giao diện cài đặt, bộ đếm, timeline và hoàn thành theo cùng hệ màu/bố cục với PWA;
+  các điều khiển dùng SwiftUI native. Cài đặt tiếng tích và Sức khỏe là phần riêng
+  của iOS; giữ màn hình/âm thanh nền tiếp tục do phiên HealthKit và audio session
+  native quản lý.
 - Cấu trúc và cài đặt giống PWA: chuẩn bị → rep → hiệp → nghỉ.
 - Bắt đầu, tạm dừng, tiếp tục, bỏ qua pha và kết thúc.
 - Live Activity hiển thị **rep/hiệp**, **thời gian còn lại từng pha** và thanh
