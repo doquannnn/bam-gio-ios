@@ -24,6 +24,7 @@ iOS là ứng dụng SwiftUI độc lập; mỗi lần chuyển tính năng cầ
 | Phần | Nhánh PWA | SHA nguồn | iOS | Trạng thái |
 | --- | --- | --- | --- | --- |
 | Hệ giao diện PWA và hành vi cài đặt/bộ đếm | `main` | `cbc6a02e270a07bae636ef4b44bb9e53a2a341ac` | Bản SwiftUI nhập ban đầu; giao diện native được chuyển ở commit cục bộ PWA `e674c14be80fa1dcf96f2033d0385301d8a9e082` | Đã build; chờ retest trực quan trên iPhone |
+| Design system (token, component, ba màn hình, Live Activity) theo `src/styles.css`, `theme.js`, `design/ui/`, `design/pwa-redesign/` | `main` | `d22c7477d7117b2894a0bd04df41a2d7dfe20b2a` | `Shared/BamDesign.swift`, `BamGio/DesignSystem/`, `BamGio/Screens/`; quy tắc ở `docs/ios-ui-foundation.md` | Đã build Xcode 27 / SDK iOS 27, test logic pass; chờ retest trực quan, VoiceOver và Live Activity trên iPhone |
 
 Bảng tiếp tục được cập nhật theo từng tính năng. Có thể thêm cột PR/commit native và
 ngày kiểm tra thiết bị khi có kết quả.

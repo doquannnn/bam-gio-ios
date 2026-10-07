@@ -1,0 +1,296 @@
+import SwiftUI
+
+/// Màn hình Đang tập và Hoàn thành. Hoàn thành là một trạng thái của màn này, như PWA.
+/// Thời gian luôn tính từ mốc trong `WorkoutSession`; TimelineView chỉ quyết định lúc vẽ lại.
+struct WorkoutView: View {
+    let session: WorkoutSession
+    @Binding var tickVolume: Float
+    var notices: [WorkoutNotice] = []
+    var isBusy = false
+    let onTogglePause: () -> Void
+    let onSkip: () -> Void
+    let onEnd: () -> Void
+    let onRestart: () -> Void
+    let onSettings: () -> Void
+    var onFinished: () -> Void = {}
+
+    @State private var confirmEnd = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
+            let snapshot = WorkoutSnapshot(session: session, now: timeline.date)
+            GeometryReader { proxy in
+                ScrollView {
+                    BamScreenContent {
+                        VStack(spacing: 0) {
+                            topBar(snapshot)
+                            Spacer(minLength: BamSpace.s8)
+                            center(snapshot)
+                            Spacer(minLength: BamSpace.s8)
+                            bottom(snapshot)
+                        }
+                        .padding(.top, BamSpace.s4)
+                        .padding(.bottom, 28)
+                        .frame(minHeight: proxy.size.height)
+                    }
+                }
+            }
+            .onChange(of: snapshot.isDone) { _, done in
+                if done { onFinished() }
+            }
+            .onChange(of: snapshot.announcement) { _, text in
+                // Chỉ đọc khi đổi pha/trạng thái, không đọc từng giây.
+                AccessibilityNotification.Announcement(text).post()
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: BamMotion.state), value: snapshot.kind)
+        }
+        .background(BamColor.background.ignoresSafeArea())
+        .confirmationDialog("Kết thúc buổi tập này?", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("Kết thúc và lưu buổi tập", role: .destructive, action: onEnd)
+        }
+    }
+
+    // MARK: Vùng trên
+
+    private func topBar(_ snapshot: WorkoutSnapshot) -> some View {
+        HStack(spacing: BamSpace.s2) {
+            if !snapshot.isDone {
+                if snapshot.isPaused {
+                    BamStatusPill(text: "Đang tạm dừng", systemImage: "pause.fill", tone: .info)
+                } else {
+                    BamStatusPill(text: "Buổi tập đang chạy", systemImage: "figure.strengthtraining.functional")
+                }
+            }
+            Spacer(minLength: 0)
+            TickMuteButton(volume: $tickVolume)
+        }
+    }
+
+    // MARK: Vòng đếm
+
+    private func center(_ snapshot: WorkoutSnapshot) -> some View {
+        VStack(spacing: BamSpace.s6) {
+            BamProgressRing(fraction: snapshot.phaseFraction, color: snapshot.kind.colors.main) {
+                if snapshot.isDone {
+                    completion
+                } else {
+                    running(snapshot)
+                }
+            }
+            if let next = snapshot.nextLine {
+                Text(next)
+                    .bamFont(.line)
+                    .foregroundStyle(BamColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func running(_ snapshot: WorkoutSnapshot) -> some View {
+        VStack(spacing: 6) {
+            BamPhaseBadge(kind: snapshot.kind)
+            Text(snapshot.kind.encouragement)
+                .bamFont(.small)
+                .foregroundStyle(BamColor.textSecondary)
+            Text(snapshot.countdownText)
+                .bamFont(snapshot.countdownHasMinutes ? .countdownMinutes : .countdown)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(BamColor.text)
+                .contentTransition(.numericText(countsDown: true))
+                .accessibilityLabel("Còn \(snapshot.countdownText) trong pha \(snapshot.kind.title)")
+                .accessibilityAddTraits(.updatesFrequently)
+            Text(snapshot.repSet)
+                .bamFont(.small)
+                .foregroundStyle(BamColor.textSecondary)
+            if snapshot.isPaused {
+                Text("Tạm dừng")
+                    .bamFont(.smallEmphasis)
+                    .foregroundStyle(BamColor.action)
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private var completion: some View {
+        VStack(spacing: BamSpace.s2) {
+            Image(systemName: "trophy")
+                .font(.system(size: BamIconSize.badge, weight: .medium))
+                .foregroundStyle(BamColor.onMetric)
+                .padding(BamSpace.s4)
+                .background(WorkoutPhaseKind.work.colors.soft,
+                            in: RoundedRectangle(cornerRadius: BamRadius.badge, style: .continuous))
+                .padding(.bottom, BamSpace.s2)
+                .accessibilityHidden(true)
+            Text("Hoàn thành!")
+                .bamFont(.doneTitle)
+                .foregroundStyle(BamColor.text)
+                .accessibilityAddTraits(.isHeader)
+            Text("Bạn đã hoàn tất buổi tập.")
+                .bamFont(.small)
+                .foregroundStyle(BamColor.textSecondary)
+            FlowLayout(horizontalSpacing: BamSpace.s5, verticalSpacing: BamSpace.s2) {
+                finishMetric("\(session.config.totalSets)", title: "Tổng hiệp")
+                finishMetric(workoutTime(session.total), title: "Thời gian")
+            }
+            .padding(.top, BamSpace.s3)
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private func finishMetric(_ value: String, title: String) -> some View {
+        VStack(spacing: 3) {
+            Text(value).bamFont(.finishMetric).monospacedDigit().foregroundStyle(BamColor.text)
+            Text(title).bamFont(.caption).foregroundStyle(BamColor.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Vùng dưới
+
+    private func bottom(_ snapshot: WorkoutSnapshot) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Đã qua \(workoutTime(snapshot.elapsed))")
+                Spacer(minLength: BamSpace.s3)
+                Text("Còn lại \(workoutTime(snapshot.remaining))")
+            }
+            .bamFont(.small)
+            .monospacedDigit()
+            .foregroundStyle(BamColor.textSecondary)
+            .padding(.bottom, 10)
+            BamPhaseTimeline(phases: snapshot.phases, progress: snapshot.totalFraction)
+
+            if snapshot.isDone {
+                doneControls
+            } else {
+                sessionControls(snapshot)
+                TickVolumeRow(volume: $tickVolume)
+                    .padding(.top, BamSpace.s2)
+            }
+
+            ForEach(notices) { BamNotice(message: $0.message, systemImage: $0.systemImage).padding(.top, BamSpace.s3) }
+        }
+        .disabled(isBusy)
+    }
+
+    private func sessionControls(_ snapshot: WorkoutSnapshot) -> some View {
+        FlowLayout(horizontalSpacing: BamSpace.s8, verticalSpacing: BamSpace.s4) {
+            BamSessionControl(title: "Kết thúc", systemImage: "stop.fill") { confirmEnd = true }
+            BamSessionControl(title: snapshot.isPaused ? "Tiếp tục" : "Tạm dừng",
+                              systemImage: snapshot.isPaused ? "play.fill" : "pause.fill",
+                              isPrimary: true, action: onTogglePause)
+            BamSessionControl(title: "Bỏ qua", systemImage: "forward.end.fill", action: onSkip)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, BamSpace.s6)
+    }
+
+    private var doneControls: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: BamSpace.s3) { doneButtons }
+            VStack(spacing: BamSpace.s3) { doneButtons }
+        }
+        .padding(.top, BamSpace.s6)
+    }
+
+    @ViewBuilder private var doneButtons: some View {
+        Button("Tập lại", action: onRestart)
+            .buttonStyle(BamPillButtonStyle())
+        Button("Cài đặt", action: onSettings)
+            .buttonStyle(BamPillButtonStyle(prominence: .secondary))
+    }
+}
+
+/// Giá trị hiển thị của một thời điểm, tính một lần cho mỗi lần vẽ.
+struct WorkoutSnapshot {
+    let phases: [WorkoutPhase]
+    let phase: WorkoutPhase?
+    let elapsed: TimeInterval
+    let remaining: TimeInterval
+    let isPaused: Bool
+    let config: WorkoutConfig
+
+    init(session: WorkoutSession, now: Date) {
+        let phases = session.config.phases
+        let elapsed = session.elapsed(at: now)
+        self.phases = phases
+        self.elapsed = elapsed
+        phase = phases.first { elapsed < $0.end }
+        remaining = session.remaining(at: now)
+        isPaused = session.startedAt == nil
+        config = session.config
+    }
+
+    var isDone: Bool { phase == nil }
+    var kind: WorkoutPhaseKind { phase?.kind ?? .work }
+    var total: TimeInterval { phases.last?.end ?? 0 }
+    var totalFraction: Double { total > 0 ? elapsed / total : 0 }
+
+    var phaseFraction: Double {
+        guard let phase else { return 1 }
+        return (elapsed - phase.start) / max(0.001, phase.end - phase.start)
+    }
+
+    private var phaseSecondsLeft: Int { Int(ceil(max(0, (phase?.end ?? 0) - elapsed))) }
+    var countdownHasMinutes: Bool { phaseSecondsLeft >= 60 }
+    var countdownText: String {
+        countdownHasMinutes ? workoutTime(Double(phaseSecondsLeft)) : String(phaseSecondsLeft)
+    }
+
+    var repSet: String {
+        guard let phase else { return "" }
+        return config.repSetDescription(for: phase, in: phases)
+    }
+
+    var nextLine: String? {
+        guard let phase else { return nil }
+        return "Tiếp theo: " + phases.nextDescription(after: phase)
+    }
+
+    var announcement: String {
+        guard phase != nil else { return "Hoàn thành buổi tập" }
+        return kind.title + (isPaused ? ", tạm dừng" : "") + ". " + repSet
+    }
+}
+
+// MARK: - Preview
+
+private func previewSession(elapsed: TimeInterval, paused: Bool, config: WorkoutConfig = WorkoutConfig(restRep: 30)) -> WorkoutSession {
+    var session = WorkoutSession(config: config, now: .now)
+    session.pause(at: .now)
+    session.accumulated = elapsed
+    if !paused { session.resume(at: .now) }
+    return session
+}
+
+private struct WorkoutPreview: View {
+    let session: WorkoutSession
+    @State private var volume: Float = 0.45
+
+    var body: some View {
+        WorkoutView(session: session, tickVolume: $volume,
+                    onTogglePause: {}, onSkip: {}, onEnd: {}, onRestart: {}, onSettings: {})
+    }
+}
+
+#Preview("Chuẩn bị") { WorkoutPreview(session: previewSession(elapsed: 3, paused: false)) }
+#Preview("Tập") { WorkoutPreview(session: previewSession(elapsed: 18, paused: false)) }
+#Preview("Nghỉ hiệp") { WorkoutPreview(session: previewSession(elapsed: 40, paused: false)) }
+#Preview("Nghỉ rep") { WorkoutPreview(session: previewSession(elapsed: 190, paused: false)) }
+#Preview("Tạm dừng · 430", traits: .fixedLayout(width: 430, height: 932)) {
+    WorkoutPreview(session: previewSession(elapsed: 40, paused: true))
+}
+#Preview("Có phút") {
+    WorkoutPreview(session: previewSession(elapsed: 12, paused: true, config: WorkoutConfig(work: 3599)))
+}
+#Preview("Hoàn thành · 320", traits: .fixedLayout(width: 320, height: 568)) {
+    WorkoutPreview(session: previewSession(elapsed: 565, paused: true))
+}
+#Preview("Tập · chữ trợ năng") {
+    WorkoutPreview(session: previewSession(elapsed: 18, paused: true))
+        .environment(\.dynamicTypeSize, .accessibility3)
+}

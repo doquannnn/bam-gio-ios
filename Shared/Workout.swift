@@ -47,6 +47,90 @@ struct WorkoutPhase: Equatable {
     let set: Int
     let start: TimeInterval
     let end: TimeInterval
+
+    var kind: WorkoutPhaseKind { WorkoutPhaseKind(title: title) }
+}
+
+/// Loại pha cho giao diện. Lịch tập và payload Live Activity vẫn lưu `title`
+/// tiếng Việt để tương thích dữ liệu cũ; giao diện chỉ đọc qua `kind`.
+enum WorkoutPhaseKind: CaseIterable {
+    case prep, work, restSet, restRep
+
+    init(title: String) {
+        switch title {
+        case "Chuẩn bị": self = .prep
+        case "Nghỉ giữa hiệp": self = .restSet
+        case "Nghỉ giữa rep": self = .restRep
+        default: self = .work
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .prep: "Chuẩn bị"
+        case .work: "Tập"
+        case .restSet: "Nghỉ giữa hiệp"
+        case .restRep: "Nghỉ giữa rep"
+        }
+    }
+
+    /// Nhãn chú giải timeline.
+    var shortTitle: String {
+        switch self {
+        case .restSet: "Nghỉ hiệp"
+        case .restRep: "Nghỉ rep"
+        default: title
+        }
+    }
+
+    /// Dòng phụ dưới badge pha, giống `theme.js` của PWA.
+    var encouragement: String {
+        switch self {
+        case .prep: "Sẵn sàng nào!"
+        case .work: "Cố lên!"
+        case .restSet: "Thả lỏng một chút"
+        case .restRep: "Lấy sức cho rep tiếp theo"
+        }
+    }
+
+    var isRest: Bool { self == .restSet || self == .restRep }
+}
+
+extension Array where Element == WorkoutPhase {
+    func phase(after phase: WorkoutPhase) -> WorkoutPhase? {
+        first { $0.start >= phase.end }
+    }
+
+    /// Hiệp người tập đang làm hoặc sắp làm. Pha nghỉ mang số hiệp vừa xong,
+    /// nên lấy theo pha tập kế tiếp để khớp dòng "Tiếp theo" (PWA `describeRepSet`).
+    func activeWorkPhase(for phase: WorkoutPhase) -> WorkoutPhase {
+        phase.kind == .work ? phase : self.phase(after: phase) ?? phase
+    }
+
+    /// Phần sau "Tiếp theo: " (PWA `describeNext`).
+    func nextDescription(after phase: WorkoutPhase) -> String {
+        guard let next = self.phase(after: phase) else { return "Kết thúc buổi tập" }
+        return next.kind == .work ? "Tập · Rep \(next.rep) · Hiệp \(next.set)" : next.kind.title
+    }
+}
+
+extension WorkoutConfig {
+    func repSetDescription(for phase: WorkoutPhase, in phases: [WorkoutPhase]) -> String {
+        let active = phases.activeWorkPhase(for: phase)
+        let c = normalized
+        return "Rep \(active.rep)/\(c.reps) · Hiệp \(active.set)/\(c.sets)"
+    }
+
+    var totalSets: Int { normalized.reps * normalized.sets }
+
+    /// Mô tả cấu trúc dưới timeline (PWA `describeStructure`).
+    var structureDescription: String {
+        let c = normalized
+        let betweenSets = c.sets > 1 && c.restSet > 0 ? ", nghỉ \(c.restSet)s giữa các hiệp" : ""
+        let betweenReps = c.reps > 1 && c.restRep > 0
+            ? " Hết một rep nghỉ \(c.restRep)s rồi sang rep tiếp theo." : ""
+        return "Mỗi rep gồm \(c.sets) hiệp × \(c.work)s\(betweenSets).\(betweenReps)"
+    }
 }
 
 /// Chặn tiếng tích trùng khi timer chạy nhiều lần trong cùng một giây.
@@ -126,7 +210,8 @@ struct WorkoutPhaseDisplay: Codable, Hashable {
 
     var position: String { "Rep \(rep)/\(reps) · Hiệp \(set)/\(sets)" }
     var compactPosition: String { "R\(rep) H\(set)" }
-    var isRest: Bool { title.hasPrefix("Nghỉ") }
+    var kind: WorkoutPhaseKind { WorkoutPhaseKind(title: title) }
+    var isRest: Bool { kind.isRest }
 }
 
 extension WorkoutSession {

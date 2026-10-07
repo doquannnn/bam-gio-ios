@@ -22,6 +22,19 @@ và trỏ về tài liệu này.
 - Chuỗi giao diện viết tiếng Việt. Giữ accessibility labels và hỗ trợ cỡ chữ lớn.
 - Không cài thư viện ngoài để build hoặc test.
 
+## Design system
+
+- Mọi giao diện theo `docs/ios-ui-foundation.md`. Token (màu, chữ, khoảng cách,
+  bo góc, chuyển động) chỉ khai báo trong `Shared/BamDesign.swift`; view không tự
+  viết hex, cỡ chữ hoặc bán kính. Chữ dùng `.bamFont(_:)` để theo Dynamic Type.
+- Dùng component trong `BamGio/DesignSystem/BamComponents.swift` trước khi tạo mới;
+  component mới phải có mục trong `BamCatalog.swift`.
+- Màn hình nằm trong `BamGio/Screens/`, nhận giá trị + callback, không đọc
+  `WorkoutStore` trực tiếp. Mỗi trạng thái có `#Preview` ở 320/390/430pt và chữ trợ năng.
+- Vùng chạm ≥ 48pt; màu pha luôn đi kèm chữ/biểu tượng; tôn trọng Giảm chuyển động.
+- Nguồn thiết kế là repo PWA (`src/styles.css`, `design/`). Khi PWA đổi thiết kế,
+  cập nhật token/component và ghi SHA mới vào `docs/pwa-parity.md`.
+
 ## Kiểm tra trước khi commit
 
 Chạy lệnh build app và extension cùng test logic Swift trong `README.md`. Hành vi

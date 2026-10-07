@@ -7,7 +7,9 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
 
 ## Phạm vi hiện tại
 
-- Giao diện cài đặt, bộ đếm, timeline và hoàn thành theo cùng hệ màu/bố cục với PWA;
+- Giao diện cài đặt, bộ đếm, timeline và hoàn thành theo design system chuyển từ PWA
+  (token trong `Shared/BamDesign.swift`, component trong `BamGio/DesignSystem/`,
+  quy tắc trong [docs/ios-ui-foundation.md](docs/ios-ui-foundation.md));
   các điều khiển dùng SwiftUI native. Cài đặt tiếng tích và Sức khỏe là phần riêng
   của iOS; giữ màn hình/âm thanh nền tiếp tục do phiên HealthKit và audio session
   native quản lý.
