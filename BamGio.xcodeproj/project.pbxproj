@@ -18,6 +18,12 @@
 		00000000000000000000001C /* BamGio/BamGioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* BamGio/BamGioApp.swift */; };
 		00000000000000000000001D /* BamGio/WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* BamGio/WorkoutStore.swift */; };
 		000000000000000000000021 /* BamGioActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* BamGioActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D10000000000000000000001 /* Shared/BamDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* Shared/BamDesign.swift */; };
+		D20000000000000000000001 /* Shared/BamDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* Shared/BamDesign.swift */; };
+		D10000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift */; };
+		D10000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift */; };
+		D10000000000000000000004 /* BamGio/Screens/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */; };
+		D10000000000000000000005 /* BamGio/Screens/WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +63,11 @@
 		000000000000000000000007 /* BamGioActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = BamGioActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000009 /* BamGio/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = BamGio/Info.plist; sourceTree = "<group>"; };
 		00000000000000000000000A /* BamGioActivity/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = BamGioActivity/Info.plist; sourceTree = "<group>"; };
+		D00000000000000000000001 /* Shared/BamDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/BamDesign.swift; sourceTree = "<group>"; };
+		D00000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/DesignSystem/BamComponents.swift; sourceTree = "<group>"; };
+		D00000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/DesignSystem/BamCatalog.swift; sourceTree = "<group>"; };
+		D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/Screens/SettingsView.swift; sourceTree = "<group>"; };
+		D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/Screens/WorkoutView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -91,6 +102,11 @@
 			children = (
 				000000000000000000000001 /* Shared/Workout.swift */,
 				000000000000000000000002 /* Shared/WorkoutAttributes.swift */,
+				D00000000000000000000001 /* Shared/BamDesign.swift */,
+				D00000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift */,
+				D00000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift */,
+				D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */,
+				D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */,
 				000000000000000000000003 /* BamGio/BamGioApp.swift */,
 				000000000000000000000004 /* BamGio/WorkoutStore.swift */,
 				A22222222222222222222222 /* HealthWorkout.swift */,
@@ -196,6 +212,7 @@
 				00000000000000000000000F /* Shared/Workout.swift in Sources */,
 				000000000000000000000010 /* Shared/WorkoutAttributes.swift in Sources */,
 				000000000000000000000011 /* BamGioActivity/BamGioActivity.swift in Sources */,
+				D20000000000000000000001 /* Shared/BamDesign.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -209,6 +226,11 @@
 				00000000000000000000001D /* BamGio/WorkoutStore.swift in Sources */,
 				A11111111111111111111111 /* HealthWorkout.swift in Sources */,
 				B11111111111111111111111 /* CountdownAudio.swift in Sources */,
+				D10000000000000000000001 /* Shared/BamDesign.swift in Sources */,
+				D10000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift in Sources */,
+				D10000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift in Sources */,
+				D10000000000000000000004 /* BamGio/Screens/SettingsView.swift in Sources */,
+				D10000000000000000000005 /* BamGio/Screens/WorkoutView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
