@@ -96,6 +96,18 @@ Hợp đồng component:
   không đủ tương phản trên nền đen).
 - Vẫn chỉ cập nhật ActivityKit khi đổi pha hoặc khi người dùng điều khiển (xem `AGENTS.md`).
 
+## Icon app
+
+- Icon hiện tại: phương án **Đếm ngược mint** — nền `BamColor.metric`, vòng tiến độ và
+  số `30` màu `BamColor.onMetric`, giống `BamMetricCard` phóng to.
+- Mọi phương án vẽ bằng SwiftUI trong `scripts/render-app-icons.swift`, chỉ dùng token
+  của `Shared/BamDesign.swift`, nên đổi token thì chạy lại là icon theo. Ảnh 1024 đục
+  (không kênh alpha), iOS tự bo góc.
+- `scripts/render-app-icons.sh` xuất ảnh so sánh vào `design/app-icons/`;
+  `scripts/render-app-icons.sh --install <phương án>` ghi đủ cỡ vào `AppIcon.appiconset`.
+  Phương án: `phase-ring`, `mint-countdown`, `action-blue`, `timeline`, `stopwatch`, `night-ring`.
+- Chưa có biến thể tối/tô màu (dark/tinted) của iOS; hệ thống tự làm tối icon sáng.
+
 ## Khác biệt có chủ đích so với PWA
 
 - **Kết thúc** (có xác nhận, lưu vào Sức khỏe) thay cho **Đặt lại**. Không có nút
