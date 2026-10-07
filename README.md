@@ -1,0 +1,175 @@
+# Bấm Giờ — iOS native
+
+SwiftUI app + WidgetKit/ActivityKit extension, iPhone iOS 26 trở lên. Không dùng
+dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
+
+Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://github.com/doquannnn/bam-gio-tap-luyen). Quy trình ghi nhánh và commit PWA nguồn cho từng lần chuyển tính năng nằm trong [docs/pwa-parity.md](docs/pwa-parity.md).
+
+## Phạm vi hiện tại
+
+- Giao diện cài đặt, bộ đếm, timeline và hoàn thành theo cùng hệ màu/bố cục với PWA;
+  các điều khiển dùng SwiftUI native. Cài đặt tiếng tích và Sức khỏe là phần riêng
+  của iOS; giữ màn hình/âm thanh nền tiếp tục do phiên HealthKit và audio session
+  native quản lý.
+- Cấu trúc và cài đặt giống PWA: chuẩn bị → rep → hiệp → nghỉ.
+- Bắt đầu, tạm dừng, tiếp tục, bỏ qua pha và kết thúc.
+- Live Activity hiển thị **rep/hiệp**, **thời gian còn lại từng pha** và thanh
+  tiến độ toàn buổi trên màn hình khoá và Dynamic Island.
+  Dynamic Island chỉ có trên iPhone hỗ trợ; máy khác vẫn có màn hình khoá.
+- Đồng hồ hệ thống `Text(timerInterval:)` tự vẽ số giây. HealthKit quản lý phiên
+  tập đang chạy; app kiểm tra mốc thời gian mỗi 0,2 giây và chỉ gửi cập nhật
+  ActivityKit khi đổi pha hoặc người dùng điều khiển. Không phát âm thanh câm.
+- Tiếng tích kêu ở mốc 3, 2, 1 giây cuối của mọi pha, có thanh âm lượng riêng
+  trước hoặc trong buổi tập; kéo về 0 để im lặng. Audio session dùng `playback + mixWithOthers`: vẫn nghe được
+  khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
+- Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
+  thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
+  tập thể lực (`functionalStrengthTraining`) khi hoàn thành hoặc bấm kết thúc.
+- Nếu từ chối quyền, không bắt đầu phiên; app hiển thị lý do. Bản mới cần iOS 26+.
+- Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
+  đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
+- Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
+
+Tuỳ chọn tiếng tích native được lưu riêng; cài đặt PWA không tự chuyển sang app native.
+
+## Giới hạn hệ thống cần biết
+
+Khoá màn hình bằng nút sườn không phải tắt nguồn. Tắt hẳn hoặc khởi động lại điện
+thoại không duy trì Live Activity. Khi vào lại app, phiên lưu sẽ tính lại theo giờ.
+
+Live Activity có dữ liệu pha cùng mốc bắt đầu/kết thúc. Khi hệ thống đánh dấu
+quá hạn mà chưa nhận được pha mới, giao diện hiện “Mở app để cập nhật” và không
+hiện lại số rep/hiệp cũ như thể đang chạy. `staleDate` là dấu hiệu dữ liệu quá hạn,
+không phải lời hứa iOS sẽ render đúng thời điểm đó.
+
+Nếu phiên HealthKit bị gián đoạn, app báo lỗi và tạm dừng. Khi mở lại, app thử
+khôi phục phiên HealthKit; nếu không còn phiên nền thì yêu cầu bấm Tiếp tục.
+Không cam kết chạy tiếp khi người dùng force quit, tắt nguồn hoặc hệ thống chấm
+dứt phiên. Khi không còn được thực thi, app không thể tự gửi cập nhật ActivityKit.
+
+Người dùng/iOS có thể loại bỏ Live Activity; giới hạn hoạt động là 8 giờ. Không
+dùng BackgroundTasks để giả định được đánh thức đúng ranh giới hiệp. Hành vi
+HealthKit và chuyển pha khi khoá máy phải được xác nhận trên iPhone thực tế.
+
+Tài liệu Apple:
+- https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities
+- https://developer.apple.com/documentation/widgetkit/displaying-dynamic-dates
+- https://developer.apple.com/videos/play/wwdc2025/322/
+
+## Build và test
+
+```sh
+xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+  -sdk iphonesimulator -derivedDataPath /tmp/bamgio-native-build \
+  CODE_SIGNING_ALLOWED=NO build
+xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
+  Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
+/tmp/bamgio-native-tests
+```
+
+Chạy máy thật: chọn Apple Development Team cho **cả hai target**, chọn iPhone rồi
+Run. Bundle ID đang dùng `com.doquan.bamgio.native` và
+`com.doquan.bamgio.native.activity`; đổi đồng bộ nếu Team yêu cầu. Team cá nhân đã được chọn cho app trên máy này; khi build CLI đặt cùng
+`DEVELOPMENT_TEAM` cho cả hai target. Chưa có chứng chỉ phát hành, App Store icon
+hoặc phân phối TestFlight/App Store.
+
+## Gia hạn chữ ký và chẩn đoán lỗi mở app
+
+Bản cài qua Personal Team miễn phí có provisioning profile hạn 7 ngày.
+Profile mới còn hạn trong Xcode trên Mac không chứng minh bản đang cài trên
+iPhone còn hạn: cần build/ký và cài lại để đưa profile mới vào app trên máy.
+Trust/Verify nhà phát triển là điều kiện riêng; không mặc định mọi lần gia hạn
+đều cần bấm Trust hoặc đều đổi chứng chỉ ký.
+
+Khi gặp “Is No Longer Available”, **ghi nhận bằng chứng trước khi cài đè**:
+
+1. Ghi thông báo chính xác, ngày cài bản hiện tại và hạn profile của bản trên
+   iPhone nếu lấy được. Nếu không lấy được, ghi rõ chưa xác minh; không lấy hạn
+   profile trên Mac thay cho hạn của bản trên iPhone.
+2. Kiểm tra Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → Developer App:
+   ghi trạng thái tin cậy/xác minh, nút Trust/Verify nếu có và lỗi khi bấm.
+3. Kiểm tra profile của cả app và Activity extension, chứng chỉ ký và liệu
+   chứng chỉ có thay đổi. Ghi chính xác thao tác nào làm app mở được.
+4. Khi được yêu cầu gia hạn/cài lại, build và cài đè để giữ dữ liệu. Nếu iPhone
+   yêu cầu Trust/Verify, thực hiện trên máy có Internet rồi thử mở lại.
+
+### Sự cố ngày 02/10/2026
+
+- iPhone báo “Bấm Giờ Is No Longer Available”, trong khi Xcode đã có profile
+  mới tạo ngày 02/10. Chưa lấy được profile của bản cũ trước khi cài đè.
+- Build/ký và cài đè app cùng extension lên iPhone 17 thành công. Profile nhúng
+  trong bản mới hết hạn ngày 09/10/2026 lúc 19:53 (giờ Việt Nam).
+- Kiểm tra `codesign` ngoài sandbox xác nhận chữ ký hợp lệ. Tuy nhiên, launch
+  vẫn bị iPhone chặn với lỗi Security liệt kê các khả năng: chữ ký không hợp lệ,
+  thiếu entitlement hoặc profile chưa được người dùng tin cậy. Lỗi này không
+  tự xác định duy nhất nguyên nhân là Trust.
+- Sau khi được hướng dẫn kiểm tra Trust/Verify, người dùng xác nhận mở được
+  app, nhưng chưa nói rõ thao tác nào đã gỡ chặn.
+- Vì vậy, chưa kết luận được lỗi ban đầu là hết hạn hay mất xác minh/tin cậy.
+  Chuỗi “bản cũ hết hạn → cài bản gia hạn → cần Trust/Verify” là giả thuyết,
+  không phải nguyên nhân đã được chứng minh.
+- `devicectl` trong sandbox từng timeout; chạy với quyền được cho phép thấy
+  máy ngay. `codesign` trong sandbox cũng báo lỗi trust/entitlement gây hiểu
+  nhầm, nhưng kiểm tra ngoài sandbox đạt. Không kết luận chữ ký hỏng chỉ từ
+  lỗi trong sandbox.
+
+Nguồn Apple về hạn Personal Team:
+https://developer.apple.com/help/account/basics/about-your-developer-account
+
+## Checklist máy thật trước khi phát hành
+
+1. Cho phép ghi Buổi tập, bắt đầu với 2 rep × 2 hiệp, tập 10s/nghỉ hiệp 5s/
+   nghỉ rep 10s. Rút cáp hoặc chạy không debugger; khoá màn hình trên 2 phút.
+   Kiểm tra chuyển Tập → Nghỉ → Hiệp 2 → Nghỉ rep → Rep 2, đồng hồ pha reset
+   đúng lúc và thanh tiến độ tăng. Lặp với hiệp dài để vượt thời gian nền ngắn.
+2. Phát nhạc bằng YouTube/Apple Music rồi chạy các pha 5 giây: xác nhận nhạc không
+   dừng, tiếng tích kêu đúng 3-2-1 khi app mở và khi khoá màn hình. Tắt công tắc
+   giữa buổi về 0 và xác nhận các pha sau không còn tiếng tích.
+3. Về Home, mở app khác: kiểm tra Island compact, nhấn giữ expanded, chạm mở app.
+4. Tạm dừng: đếm ngược đứng yên trên cả hai bề mặt. Tiếp tục/bỏ qua pha: mốc kết
+   thúc cập nhật. Kết thúc: Live Activity biến mất.
+5. Để buổi ngắn hết ở nền: kiểm tra Activity được dọn và buổi tập được lưu.
+   Nếu mất cập nhật, ghi lại nhãn cuối cùng/thời điểm rồi mở app xem báo lỗi.
+6. Tắt quyền Live Activity: app báo rõ nhưng bộ đếm vẫn chạy.
+7. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
+   thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
+
+Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
+
+## Kết quả kiểm tra ban đầu
+
+- Test logic Swift đạt: lịch, ranh giới pha, xuống nền không tick, pause/resume,
+  bỏ qua pha, khôi phục phiên và hoàn thành.
+- 188 test PWA đạt; build và stamp không làm thay đổi nội dung deploy web.
+- Debug app + extension build thành công cho iOS Simulator bằng Xcode 27.
+- Release app + extension build thành công cho iPhone arm64 (chưa ký).
+- Cài và launch thành công trên iPhone 18 Pro Simulator, đã xem ảnh giao diện.
+- Chưa xác nhận thao tác Live Activity/Dynamic Island hoặc khoá màn hình trên
+  thiết bị thật. Máy hiện tại có dịch vụ Simulator nhưng thiếu ứng dụng Simulator
+  trong `Xcode.app/Contents/Developer/Applications`, nên chưa thao tác UI trực tiếp.
+
+## Bản cập nhật rep/hiệp
+
+- Đã build/ký HealthKit thành công và cài, mở trên iPhone 17 của người dùng.
+- Test Swift bổ sung kiểm tra ranh giới hiệp/nghỉ/rep, deadline không đổi giữa
+  các tick, pause/resume/skip và kích thước payload pha.
+- Ngày 25/09/2026, người dùng xác nhận thử thành công bản rep/hiệp trên iPhone
+  thật sau khi được hướng dẫn kiểm tra chuyển pha khi khoá màn hình và Dynamic
+  Island. Đây là xác nhận thủ công của người dùng, không phải test tự động.
+- Chưa kiểm chứng đầy đủ các tình huống force quit, khởi động lại, thu hồi quyền
+  hoặc chạy nền kéo dài nhiều giờ; giữ checklist máy thật ở trên cho các lần sau.
+
+## Bản cập nhật tiếng tích 3 giây cuối
+
+- Ngày 26/09/2026, bản Debug đã được build/ký, cài và mở thành công trên iPhone
+  17 của người dùng. Người dùng xác nhận tiếng tích hoạt động sau khi thử trên
+  máy thật; tính năng hỗ trợ mọi pha và trộn với nhạc app khác.
+- Vẫn giữ kiểm tra máy thật trong checklist cho các tình huống khoá màn hình lâu,
+  force quit, thu hồi quyền hoặc thay đổi route âm thanh Bluetooth/AirPlay.
+- Khi app ở nền hoặc màn hình khoá, một `AVAudioEngine` phát audio timeline đã
+  lên lịch trước cho toàn buổi. Session dùng `playback + mixWithOthers` và app
+  khai báo background audio, nên không phụ thuộc Timer/notification volume và
+  vẫn trộn với nhạc app khác. Một buffer im lặng nhỏ giữ timeline sống giữa pha.
+- Khôi phục phiên HealthKit kiểm tra trạng thái trước khi gọi pause/resume; không
+  gọi `resume()` lặp trên một phiên đã `Running`, vì lỗi đó sẽ tạm dừng buổi tập
+  và huỷ các âm thanh nền đã lên lịch.
