@@ -3,6 +3,8 @@
 SwiftUI app + WidgetKit/ActivityKit extension, iPhone iOS 26 trở lên. Không dùng
 dependency ngoài. Mở `BamGio.xcodeproj`, chọn scheme **BamGio**.
 
+Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://github.com/doquannnn/bam-gio-tap-luyen). Quy trình ghi nhánh và commit PWA nguồn cho từng lần chuyển tính năng nằm trong [docs/pwa-parity.md](docs/pwa-parity.md).
+
 ## Phạm vi hiện tại
 
 - Giao diện cài đặt, bộ đếm, timeline và hoàn thành theo cùng hệ màu/bố cục với PWA;
@@ -57,14 +59,12 @@ Tài liệu Apple:
 ## Build và test
 
 ```sh
-xcodebuild -project ios/BamGio.xcodeproj -scheme BamGio \
+xcodebuild -project BamGio.xcodeproj -scheme BamGio \
   -sdk iphonesimulator -derivedDataPath /tmp/bamgio-native-build \
   CODE_SIGNING_ALLOWED=NO build
 xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
-  ios/Shared/Workout.swift ios/Tests/main.swift -o /tmp/bamgio-native-tests
+  Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
 /tmp/bamgio-native-tests
-npm test
-npm run stamp
 ```
 
 Chạy máy thật: chọn Apple Development Team cho **cả hai target**, chọn iPhone rồi
@@ -134,7 +134,7 @@ https://developer.apple.com/help/account/basics/about-your-developer-account
 7. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
    thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
 
-Thư mục `ios/` độc lập với Netlify; không push/deploy web để cài bản native.
+Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
 
 ## Kết quả kiểm tra ban đầu
 

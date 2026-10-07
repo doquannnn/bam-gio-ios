@@ -1,0 +1,11 @@
+.DS_Store
+._*
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.app
+*.dSYM
