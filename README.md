@@ -81,6 +81,29 @@ iPhone còn hạn: cần build/ký và cài lại để đưa profile mới vào
 Trust/Verify nhà phát triển là điều kiện riêng; không mặc định mọi lần gia hạn
 đều cần bấm Trust hoặc đều đổi chứng chỉ ký.
 
+### Tự gia hạn qua Wi-Fi
+
+LaunchAgent `com.doquan.bamgio.renew` chạy `scripts/renew-device-signing.sh`
+mỗi 3 giờ và khi đăng nhập/khởi động Mac. Khi bản đang cài còn dưới 3 ngày, script:
+
+1. Kiểm tra iPhone có kết nối Wi-Fi với Mac (`devicectl`); nếu không, thử lại lần sau.
+2. Lấy nhánh `main` trên GitHub vào bản clone riêng ở `~/Library/Caches/BamGio`
+   (tiến trình nền không được đọc `~/Desktop`) — **chỉ code đã push mới được cài**.
+3. Chuyển profile cũ sang `~/Library/Caches/BamGio/profile-backup` để buộc Xcode
+   tạo profile 7 ngày mới, build/ký, kiểm tra hạn mới, rồi cài đè qua Wi-Fi.
+
+Cài hoặc cập nhật agent sau khi sửa script: `scripts/install-renew-agent.sh`.
+Log ở `~/Library/Logs/BamGio/renew.log`, hạn bản đang cài ở
+`~/Library/Application Support/BamGio/installed-expiry`. Chạy ngay:
+`FORCE=1 "$HOME/Library/Application Support/BamGio/renew-device-signing.sh"`.
+Gỡ: `launchctl bootout gui/$(id -u)/com.doquan.bamgio.renew` và xoá plist trong
+`~/Library/LaunchAgents`.
+
+Điều kiện: Mac bật, đã đăng nhập, không ngủ suốt cửa sổ 3 ngày; iPhone cùng mạng
+Wi-Fi. Không thể chạy trên cloud vì cần tài khoản Apple trong Xcode, keychain ký
+và mạng nội bộ tới iPhone. Thông báo macOS chỉ hiện khi đã gia hạn xong hoặc khi
+còn dưới 24 giờ mà vẫn lỗi.
+
 Khi gặp “Is No Longer Available”, **ghi nhận bằng chứng trước khi cài đè**:
 
 1. Ghi thông báo chính xác, ngày cài bản hiện tại và hạn profile của bản trên
