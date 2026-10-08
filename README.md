@@ -155,8 +155,12 @@ https://developer.apple.com/help/account/basics/about-your-developer-account
    thúc cập nhật. Kết thúc: Live Activity biến mất.
 5. Để buổi ngắn hết ở nền: kiểm tra Activity được dọn và buổi tập được lưu.
    Nếu mất cập nhật, ghi lại nhãn cuối cùng/thời điểm rồi mở app xem báo lỗi.
+   Xem thêm log ở Console.app (mục "Chẩn đoán Dynamic Island đứng" bên dưới).
 6. Tắt quyền Live Activity: app báo rõ nhưng bộ đếm vẫn chạy.
-7. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
+7. Đang tập ở nền thì gây gián đoạn âm thanh: gọi điện/FaceTime, gọi Siri, mở
+   video/ghi âm ở app khác rồi quay về Home. Xác nhận tiếng tích kêu lại và Island
+   vẫn sang pha mới mà không cần mở app.
+8. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
    thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
 
 Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
@@ -198,3 +202,31 @@ Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
 - Khôi phục phiên HealthKit kiểm tra trạng thái trước khi gọi pause/resume; không
   gọi `resume()` lặp trên một phiên đã `Running`, vì lỗi đó sẽ tạm dừng buổi tập
   và huỷ các âm thanh nền đã lên lịch.
+
+## Chẩn đoán Dynamic Island đứng
+
+- Ngày 08/10/2026, người dùng báo Dynamic Island đôi khi giữ pha cũ khá lâu rồi
+  mới nhảy (hay gặp sau khi mở app khác), lúc đó có khi cũng mất tiếng tích; tiếng
+  tích đang bật, không đeo tai nghe.
+- Live Activity chỉ tự chạy số giây; sang pha mới cần app còn chạy nền để gửi cập
+  nhật. Trước bản sửa, `CountdownAudio` không xử lý gián đoạn audio session, đổi
+  cấu hình phần cứng hay media services reset: iOS dừng engine và app không bật
+  lại cho tới lần đồng bộ sau, nên mất cả tiếng tích lẫn một nguồn giữ app chạy nền.
+- Bản sửa: nghe `interruptionNotification` (iOS 26) hoặc
+  `resumptionRecommendationNotification` (iOS 27+, API cũ bị deprecate từ 27),
+  `AVAudioEngineConfigurationChange` và `mediaServicesWereResetNotification`
+  (dựng lại engine), rồi đồng bộ lại cả âm thanh và Live Activity theo thời gian
+  hiện tại. Đổi pha chỉ lên lịch lại, không còn tắt rồi bật lại audio session.
+- Review lần 2: lên lịch thất bại trong lúc bị ngắt (cuộc gọi dài qua ranh giới
+  pha) không còn xoá ý định phát, nên hết gián đoạn vẫn phát lại; lần đồng bộ bị
+  bỏ qua vì app đang bận được Timer chạy lại ngay; thông báo audio không còn chặn
+  queue nội bộ của hệ thống chờ main thread. `staleDate` lùi 2 giây sau cuối pha
+  để Island không nháy “Mở app để cập nhật” ở mỗi ranh giới.
+- Log (mức notice, còn lưu lại sau đó): Console.app trên Mac → chọn iPhone → lọc subsystem
+  `com.doquan.bamgio.native` (category `audio`, `activity`, `health`, `app`). Mỗi
+  lần gửi Live Activity ghi `Publish R1 H4 … bg=true/false`; khoảng trống giữa
+  các dòng Publish cho biết app không được chạy trong khoảng đó.
+- Đã build Simulator và test logic Swift đạt. **Chưa xác nhận trên iPhone thật**
+  rằng lỗi hết; chưa rõ nguyên nhân duy nhất vì chưa có log của lần bị đứng.
+  Chưa tìm được tài liệu Apple xác nhận iPhone cần thêm background mode riêng cho
+  `HKWorkoutSession`, nên bản này không đổi `UIBackgroundModes`.
