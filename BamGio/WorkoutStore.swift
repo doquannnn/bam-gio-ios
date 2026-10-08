@@ -1,6 +1,16 @@
 import ActivityKit
 import SwiftUI
 import HealthKit
+import os
+
+/// Log chẩn đoán chạy nền. Xem trên Mac: Console.app → chọn iPhone →
+/// lọc subsystem `com.doquan.bamgio.native`.
+enum Log {
+    static let audio = Logger(subsystem: "com.doquan.bamgio.native", category: "audio")
+    static let activity = Logger(subsystem: "com.doquan.bamgio.native", category: "activity")
+    static let health = Logger(subsystem: "com.doquan.bamgio.native", category: "health")
+    static let app = Logger(subsystem: "com.doquan.bamgio.native", category: "app")
+}
 
 @MainActor
 final class WorkoutStore: ObservableObject {
@@ -47,8 +57,13 @@ final class WorkoutStore: ObservableObject {
         }
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
+        countdownAudio.onNeedsRestart = { [weak self] in
+            // Có thể đã qua ranh giới pha khi app không chạy: đồng bộ cả Live Activity.
+            Task { await self?.synchronize() }
+        }
         health.onFailure = { [weak self] message in
             guard let self else { return }
+            Log.health.error("\(message, privacy: .public)")
             self.healthMessage = message
             self.session?.pause(at: Date())
             self.countdownAudio.stop()
@@ -212,6 +227,9 @@ final class WorkoutStore: ObservableObject {
             finished: false, phase: session.phaseDisplay(at: now))
         let content = ActivityContent(state: state,
             staleDate: session.startedAt == nil ? nil : state.phase?.end)
+        let label = state.phase.map { "\($0.compactPosition) \($0.title)" } ?? "-"
+        let background = UIApplication.shared.applicationState == .background
+        Log.activity.info("Publish \(label, privacy: .public) paused=\(state.pausedRemaining != nil) bg=\(background)")
         if let activity = Activity<WorkoutAttributes>.activities.first(where: { $0.attributes.sessionID == session.id }) {
             await activity.update(content)
             return

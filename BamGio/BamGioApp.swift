@@ -12,6 +12,7 @@ struct BamGioApp: App {
                 .preferredColorScheme(.light)
                 .task { await store.restore() }
                 .onChange(of: scenePhase) { _, phase in
+                    Log.app.info("Scene phase \(String(describing: phase), privacy: .public)")
                     if phase == .active { Task { await store.restore() } }
                 }
         }
