@@ -217,7 +217,12 @@ Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
   `AVAudioEngineConfigurationChange` và `mediaServicesWereResetNotification`
   (dựng lại engine), rồi đồng bộ lại cả âm thanh và Live Activity theo thời gian
   hiện tại. Đổi pha chỉ lên lịch lại, không còn tắt rồi bật lại audio session.
-- Log: Console.app trên Mac → chọn iPhone → lọc subsystem
+- Review lần 2: lên lịch thất bại trong lúc bị ngắt (cuộc gọi dài qua ranh giới
+  pha) không còn xoá ý định phát, nên hết gián đoạn vẫn phát lại; lần đồng bộ bị
+  bỏ qua vì app đang bận được Timer chạy lại ngay; thông báo audio không còn chặn
+  queue nội bộ của hệ thống chờ main thread. `staleDate` lùi 2 giây sau cuối pha
+  để Island không nháy “Mở app để cập nhật” ở mỗi ranh giới.
+- Log (mức notice, còn lưu lại sau đó): Console.app trên Mac → chọn iPhone → lọc subsystem
   `com.doquan.bamgio.native` (category `audio`, `activity`, `health`, `app`). Mỗi
   lần gửi Live Activity ghi `Publish R1 H4 … bg=true/false`; khoảng trống giữa
   các dòng Publish cho biết app không được chạy trong khoảng đó.

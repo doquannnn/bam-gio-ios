@@ -41,6 +41,9 @@ final class WorkoutStore: ObservableObject {
     private let countdownAudio = CountdownAudio()
     private var timer: Timer?
     private var lastPublishedPhase: WorkoutPhase?
+    /// Một lần đồng bộ bị bỏ qua vì đang `updating` (vd. khôi phục âm thanh trùng
+    /// lúc mở app); Timer chạy lại ngay thay vì đợi tới lần đổi pha sau.
+    private var needsResync = false
     private var audioRefreshTask: Task<Void, Never>?
     private var restored = false
 
@@ -179,7 +182,8 @@ final class WorkoutStore: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, !self.updating, let session = self.session else { return }
                 let now = Date()
-                if session.phase(at: now) != self.lastPublishedPhase || session.remaining(at: now) <= 0 {
+                if self.needsResync || session.phase(at: now) != self.lastPublishedPhase
+                    || session.remaining(at: now) <= 0 {
                     await self.synchronize()
                 }
             }
@@ -200,7 +204,11 @@ final class WorkoutStore: ObservableObject {
     // System-rendered countdown handles seconds. Publish only at phase changes,
     // foreground reconciliation, and explicit controls.
     func synchronize() async {
-        guard !updating else { return }
+        guard !updating else {
+            needsResync = true
+            return
+        }
+        needsResync = false
         updating = true
         defer { updating = false; configureTimer() }
         let now = Date()
@@ -225,11 +233,13 @@ final class WorkoutStore: ObservableObject {
             end: session.endDate(at: now),
             pausedRemaining: session.startedAt == nil ? session.remaining(at: now) : nil,
             finished: false, phase: session.phaseDisplay(at: now))
+        // Lùi 2 giây để độ trễ Timer/ActivityKit ở ranh giới pha không làm Island
+        // nháy trạng thái "Mở app để cập nhật"; app bị treo thật vẫn bị đánh dấu.
         let content = ActivityContent(state: state,
-            staleDate: session.startedAt == nil ? nil : state.phase?.end)
+            staleDate: session.startedAt == nil ? nil : state.phase?.end.addingTimeInterval(2))
         let label = state.phase.map { "\($0.compactPosition) \($0.title)" } ?? "-"
         let background = UIApplication.shared.applicationState == .background
-        Log.activity.info("Publish \(label, privacy: .public) paused=\(state.pausedRemaining != nil) bg=\(background)")
+        Log.activity.notice("Publish \(label, privacy: .public) paused=\(state.pausedRemaining != nil) bg=\(background)")
         if let activity = Activity<WorkoutAttributes>.activities.first(where: { $0.attributes.sessionID == session.id }) {
             await activity.update(content)
             return

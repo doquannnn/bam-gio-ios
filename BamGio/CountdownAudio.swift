@@ -22,7 +22,9 @@ final class CountdownAudio {
                                        channels: 2,
                                        interleaved: false)!
     private var configured = false
-    /// Đang có timeline cần phát; chỉ khi đó mới tự khôi phục sau gián đoạn.
+    /// Người dùng muốn nghe tiếng tích (đang tập, âm lượng > 0). Giữ nguyên khi
+    /// lên lịch thất bại, vì lúc bị ngắt (cuộc gọi) `setActive` sẽ lỗi và cần thử
+    /// lại khi hết gián đoạn. Chỉ `stop()` hoặc âm lượng 0 mới xoá.
     private var wantsPlayback = false
     private var observers: [NSObjectProtocol] = []
     private var engineObserver: NSObjectProtocol?
@@ -36,16 +38,17 @@ final class CountdownAudio {
     func schedule(offsets: [TimeInterval], volume: Float) -> Bool {
         stopPlayers()
         guard volume > 0 else {
-            deactivate()
+            stop()
             return true
         }
+        wantsPlayback = true
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
             configureEngineIfNeeded()
 
-            guard let silence = makeSilenceBuffer(), let tick = makeTickBuffer() else { return false }
+            guard let silence = makeSilenceBuffer(), let tick = makeTickBuffer() else { throw BufferError() }
             silencePlayer.scheduleBuffer(silence, at: nil, options: .loops)
             tickPlayer.volume = min(1, powf(min(1, max(0, volume)), 0.6))
 
@@ -60,17 +63,18 @@ final class CountdownAudio {
             try engine.start()
             silencePlayer.play(at: AVAudioTime(hostTime: startHost))
             tickPlayer.play()
-            wantsPlayback = true
-            Log.audio.info("Scheduled \(offsets.count) ticks")
+            Log.audio.notice("Scheduled \(offsets.count) ticks")
             return true
         } catch {
             Log.audio.error("Schedule failed: \(error.localizedDescription, privacy: .public)")
-            stop()
+            stopPlayers()
+            deactivate()
             return false
         }
     }
 
     func stop() {
+        wantsPlayback = false
         stopPlayers()
         deactivate()
     }
@@ -78,7 +82,6 @@ final class CountdownAudio {
     /// Dừng phát nhưng giữ session active: đổi pha chỉ lên lịch lại, không cần
     /// trả session cho hệ thống rồi xin lại khi app đang ở nền.
     private func stopPlayers() {
-        wantsPlayback = false
         tickPlayer.stop()
         silencePlayer.stop()
         if engine.isRunning { engine.stop() }
@@ -94,28 +97,36 @@ final class CountdownAudio {
         onNeedsRestart?()
     }
 
+    // `queue: nil` rồi chuyển sang main bằng Task: AVAudioEngine/AVAudioSession
+    // gửi thông báo từ queue nội bộ; chặn queue đó chờ main (đang start/stop
+    // engine lúc đổi pha) có thể gây deadlock.
     private func observeSession() {
         let center = NotificationCenter.default
         let session = AVAudioSession.sharedInstance()
         if #available(iOS 27.0, *) {
             observers.append(center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification,
-                                                object: session, queue: .main) { note in
+                                                object: session, queue: nil) { note in
                 let context = note.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
                 guard context?.source == .system else { return }
-                MainActor.assumeIsolated { Log.audio.notice("Session deactivated by system") }
+                Log.audio.notice("Session deactivated by system")
             })
-            // Đồng hồ tập vẫn chạy nên luôn thử phát lại; session mixWithOthers
-            // không chặn âm thanh của app khác.
+            // Đồng hồ tập vẫn chạy nên luôn thử phát lại dù hệ thống khuyên gì;
+            // session mixWithOthers không chặn âm thanh của app khác.
             observers.append(center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification,
-                                                object: session, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.requestRestart("resumption") }
+                                                object: session, queue: nil) { [weak self] note in
+                let context = note.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
+                let recommended = context?.recommendation == .shouldResume
+                Task { @MainActor in
+                    Log.audio.notice("Resumption recommended=\(recommended)")
+                    self?.requestRestart("resumption")
+                }
             })
         } else {
             observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification,
-                                                object: session, queue: .main) { [weak self] note in
+                                                object: session, queue: nil) { [weak self] note in
                 let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
                 let type = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:))
-                MainActor.assumeIsolated {
+                Task { @MainActor in
                     switch type {
                     case .began: Log.audio.notice("Interruption began")
                     case .ended: self?.requestRestart("interruption")
@@ -125,8 +136,8 @@ final class CountdownAudio {
             })
         }
         observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification,
-                                            object: session, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
+                                            object: session, queue: nil) { [weak self] _ in
+            Task { @MainActor in
                 guard let self else { return }
                 // Mọi object audio cũ không còn dùng được (QA1749): dựng lại engine.
                 self.rebuildEngine()
@@ -137,10 +148,12 @@ final class CountdownAudio {
 
     private func observeEngine() {
         if let engineObserver { NotificationCenter.default.removeObserver(engineObserver) }
+        let observed = engine
         engineObserver = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, !self.engine.isRunning else { return }
+            forName: .AVAudioEngineConfigurationChange, object: observed, queue: nil) { [weak self] _ in
+            Task { @MainActor in
+                // Bỏ qua thông báo trễ của engine cũ đã bị thay sau media reset.
+                guard let self, self.engine === observed, !self.engine.isRunning else { return }
                 self.requestRestart("engine configuration change")
             }
         }
@@ -194,3 +207,5 @@ final class CountdownAudio {
         return buffer
     }
 }
+
+private struct BufferError: Error {}
