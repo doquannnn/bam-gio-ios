@@ -37,6 +37,9 @@ và trỏ về tài liệu này.
 
 ## Kiểm tra trước khi commit
 
+Không dùng iOS Simulator (kể cả panel simulator của Claude Desktop): máy không đủ
+cấu hình. Chạy thử giao diện và hành vi bằng cách cài lên iPhone thật.
+
 Chạy lệnh build app và extension cùng test logic Swift trong `README.md`. Hành vi
 HealthKit, âm thanh nền, Live Activity, Dynamic Island, màn hình khoá và font lớn
 cần xác nhận trên iPhone thật trước khi phát hành; ghi rõ phần chưa kiểm tra.
