@@ -20,7 +20,10 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
   Dynamic Island chỉ có trên iPhone hỗ trợ; máy khác vẫn có màn hình khoá.
 - Đồng hồ hệ thống `Text(timerInterval:)` tự vẽ số giây. HealthKit quản lý phiên
   tập đang chạy; app kiểm tra mốc thời gian mỗi 0,2 giây và chỉ gửi cập nhật
-  ActivityKit khi đổi pha hoặc người dùng điều khiển. Không phát âm thanh câm.
+  ActivityKit khi đổi pha hoặc người dùng điều khiển. Trong buổi tập một vòng
+  lặp im lặng (mixWithOthers) giữ app chạy nền để gửi pha mới, kể cả khi tắt tiếng tích.
+- Giao diện tiếng Anh. Công tắc **Keep screen on** giữ màn hình sáng khi đang tập
+  và app đang mở; ở Home/app khác iOS vẫn khoá theo Khoá tự động.
 - Tiếng tích kêu ở mốc 3, 2, 1 giây cuối của mọi pha, có thanh âm lượng riêng
   trước hoặc trong buổi tập; kéo về 0 để im lặng. Audio session dùng `playback + mixWithOthers`: vẫn nghe được
   khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
@@ -68,6 +71,23 @@ xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
   Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
 /tmp/bamgio-native-tests
 ```
+
+### UI test trên iPhone thật (BamGioUITests)
+
+iPhone mở khoá, kết nối với Mac, không chạm máy trong lúc chạy (~7 phút):
+
+```sh
+xcodebuild test -project BamGio.xcodeproj -scheme BamGio \
+  -destination 'id=<UDID iPhone>' -derivedDataPath /tmp/bamgio-uitest-device \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=8C9R47832Y
+```
+
+App mở với `-uiTesting -uiTestReset` (chỉ bản Debug): xoá cấu hình/phiên đã lưu,
+**không ghi buổi tập vào Sức khỏe**, và hiện phần tử trợ năng ẩn `debug.idleTimer`,
+`debug.bgPublishes` (số lần cập nhật Live Activity khi ở nền), `debug.audioRestarts`.
+Các test: gõ số rồi bấm Start ngay; Keep screen on theo trạng thái buổi tập; ~3 phút
+ở Home khi tắt tiếng tích; gián đoạn bằng Siri. Không test được khoá máy bằng nút
+sườn và cuộc gọi đến.
 
 Không dùng iOS Simulator: máy phát triển không đủ cấu hình nên đã gỡ thiết bị ảo
 và runtime simulator. Mọi lần chạy thử giao diện và hành vi đều cài lên iPhone thật.
@@ -244,3 +264,40 @@ Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
   rằng lỗi hết; chưa rõ nguyên nhân duy nhất vì chưa có log của lần bị đứng.
   Chưa tìm được tài liệu Apple xác nhận iPhone cần thêm background mode riêng cho
   `HKWorkoutSession`, nên bản này không đổi `UIBackgroundModes`.
+
+## Bản sửa Island đứng, giữ sáng màn hình, tiếng Anh (21/10/2026)
+
+Nhánh `fix/island-autolock-english`.
+
+- **Island không chạy tiếp sau khi thoát app:** trước đây mỗi lần đổi pha
+  `CountdownAudio` dừng rồi `start()` lại engine; khi app đã ở nền, lần start có
+  thể thất bại, app tắt audio session và bị iOS treo tới khi mở lại (khớp triệu
+  chứng "vào app rồi ẩn app thì chạy lại"). Khi âm lượng tích = 0 app còn không
+  phát audio nào. Bản sửa: engine + vòng lặp im lặng chạy liên tục cả buổi, đổi
+  pha chỉ thay hàng đợi tiếng tích; lỗi thì thử lại mỗi 3 giây; khi scene ra nền
+  app kiểm tra audio và đồng bộ Live Activity trong một background task.
+- Nếu app vẫn bị treo, Island/màn hình khoá đếm **tổng thời gian còn lại** (mốc kết
+  thúc buổi vẫn đúng) kèm "Open app to update" thay cho "—:—" đứng yên.
+- Khôi phục được chạy từ `AppDelegate` lúc launch, nên khi iOS mở lại app ở nền
+  sau crash để khôi phục phiên HealthKit, store vẫn khôi phục mà không cần giao diện.
+- **Giữ sáng màn hình:** `isIdleTimerDisabled` khi bật Keep screen on, buổi tập
+  đang chạy (không tạm dừng) và app đang mở. iOS không cho app ở nền chặn khoá máy.
+- **iOS 27:** Island compact ẩn chữ "R1 S2" khi `isDynamicIslandLimitedInWidth`
+  (Island lúc xoay ngang); thêm bố cục `.small` cho Smart Stack Apple Watch/CarPlay.
+- Rà soát: ô số đang gõ dở rồi bấm Start không còn bị bỏ qua (ghi ngay giá trị hợp
+  lệ); tiếng tích không còn trễ 0,1 giây; thông báo lỗi audio nêu rõ hậu quả.
+- Đã build app + extension cho iPhone và test logic Swift đạt. **Chưa xác nhận
+  trên iPhone thật** các tình huống Island/khoá máy; xem checklist ở trên.
+- 21/10/2026, kiểm tra trên iPhone 17 thật:
+  - Qua iPhone Mirroring: Island tự chuyển pha khi về Home, khi tắt tiếng tích và khi
+    mở app Files; tạm dừng/bỏ qua/kết thúc đúng.
+  - BamGioUITests: gõ số rồi Start ngay — đạt; Keep screen on (đang chạy bật, tạm
+    dừng/kết thúc/tắt công tắc tắt) — đạt; ~3 phút ở Home khi tắt tiếng tích — đạt
+    (18 lần cập nhật Live Activity khi ở nền, Island qua đủ 18 pha, không lần nào
+    "Open app to update"); gián đoạn bằng Siri — đạt (Siri trả lời, Island vẫn
+    cập nhật ở nền qua các lần đổi pha sau đó, không bị đánh dấu quá hạn).
+  - XCTest trên iOS 27 không nhận ra giao diện Siri mới: `siriService.activate` chờ
+    60 giây rồi báo "Timed out waiting for Siri to activate" và cắt ngang thân test,
+    kể cả khi gọi trên luồng khác. Test gọi Siri trên luồng nền, coi đúng lỗi đó là
+    lỗi đã biết và làm xong mọi kiểm tra trong ~45 giây sau khi gọi Siri.
+  - Chưa kiểm tra: khoá máy bằng nút sườn, cuộc gọi đến, màn hình thật sự không tắt.

@@ -22,9 +22,11 @@ final class CountdownAudio {
                                        channels: 2,
                                        interleaved: false)!
     private var configured = false
-    /// Người dùng muốn nghe tiếng tích (đang tập, âm lượng > 0). Giữ nguyên khi
-    /// lên lịch thất bại, vì lúc bị ngắt (cuộc gọi) `setActive` sẽ lỗi và cần thử
-    /// lại khi hết gián đoạn. Chỉ `stop()` hoặc âm lượng 0 mới xoá.
+    private lazy var silenceBuffer = makeSilenceBuffer()
+    private lazy var tickBuffer = makeTickBuffer()
+    /// Buổi tập đang chạy nên audio phải chạy. Giữ nguyên khi lên lịch thất bại,
+    /// vì lúc bị ngắt (cuộc gọi) `setActive` sẽ lỗi và cần thử lại khi hết gián
+    /// đoạn. Chỉ `stop()` (tạm dừng/kết thúc) mới xoá.
     private var wantsPlayback = false
     private var observers: [NSObjectProtocol] = []
     private var engineObserver: NSObjectProtocol?
@@ -34,41 +36,34 @@ final class CountdownAudio {
         observeEngine()
     }
 
+    /// Lên lịch lại tiếng tích theo thời gian còn lại. Engine và vòng lặp im lặng
+    /// chạy liên tục suốt buổi tập (kể cả khi âm lượng 0): app chỉ còn được chạy
+    /// nền để gửi pha mới cho Live Activity khi audio session vẫn đang phát. Đổi pha
+    /// chỉ thay hàng đợi tiếng tích; không dừng/khởi động lại engine ở nền, vì
+    /// `engine.start()` từ nền có thể thất bại và để app bị treo tới lần mở sau.
     @discardableResult
     func schedule(offsets: [TimeInterval], volume: Float) -> Bool {
-        stopPlayers()
-        guard volume > 0 else {
-            stop()
-            return true
-        }
         wantsPlayback = true
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
-            configureEngineIfNeeded()
-
-            guard let silence = makeSilenceBuffer(), let tick = makeTickBuffer() else { throw BufferError() }
-            silencePlayer.scheduleBuffer(silence, at: nil, options: .loops)
-            tickPlayer.volume = min(1, powf(min(1, max(0, volume)), 0.6))
-
-            let startDelay = 0.1
-            let startHost = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: startDelay)
+            try startEngineIfNeeded()
+            tickPlayer.stop()
+            guard volume > 0 else {
+                Log.audio.notice("Keep-alive only, ticks muted")
+                return true
+            }
+            guard let tick = tickBuffer else { throw BufferError() }
+            tickPlayer.volume = min(1, powf(min(1, volume), 0.6))
+            let now = mach_absolute_time()
             for offset in offsets where offset >= 0.05 {
-                let host = startHost + AVAudioTime.hostTime(forSeconds: offset)
+                let host = now + AVAudioTime.hostTime(forSeconds: offset)
                 tickPlayer.scheduleBuffer(tick, at: AVAudioTime(hostTime: host))
             }
-
-            engine.prepare()
-            try engine.start()
-            silencePlayer.play(at: AVAudioTime(hostTime: startHost))
             tickPlayer.play()
             Log.audio.notice("Scheduled \(offsets.count) ticks")
             return true
         } catch {
             Log.audio.error("Schedule failed: \(error.localizedDescription, privacy: .public)")
             stopPlayers()
-            deactivate()
             return false
         }
     }
@@ -79,8 +74,24 @@ final class CountdownAudio {
         deactivate()
     }
 
-    /// Dừng phát nhưng giữ session active: đổi pha chỉ lên lịch lại, không cần
-    /// trả session cho hệ thống rồi xin lại khi app đang ở nền.
+    /// Audio đang chạy (có thể chỉ là vòng lặp im lặng giữ app sống ở nền).
+    var isRunning: Bool { engine.isRunning && silencePlayer.isPlaying }
+
+    private func startEngineIfNeeded() throws {
+        guard !isRunning else { return }
+        stopPlayers()
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try session.setActive(true)
+        configureEngineIfNeeded()
+        guard let silence = silenceBuffer else { throw BufferError() }
+        engine.prepare()
+        try engine.start()
+        silencePlayer.scheduleBuffer(silence, at: nil, options: .loops)
+        silencePlayer.play()
+        Log.audio.notice("Engine started")
+    }
+
     private func stopPlayers() {
         tickPlayer.stop()
         silencePlayer.stop()

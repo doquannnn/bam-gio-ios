@@ -24,6 +24,7 @@
 		D10000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift */; };
 		D10000000000000000000004 /* BamGio/Screens/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */; };
 		D10000000000000000000005 /* BamGio/Screens/WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */; };
+		E00000000000000000000003 /* BamGioUITests/BamGioUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000001 /* BamGioUITests/BamGioUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +34,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 000000000000000000000015;
 			remoteInfo = BamGioActivity;
+		};
+		E00000000000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000027 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000023;
+			remoteInfo = BamGio;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -68,6 +76,8 @@
 		D00000000000000000000003 /* BamGio/DesignSystem/BamCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/DesignSystem/BamCatalog.swift; sourceTree = "<group>"; };
 		D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/Screens/SettingsView.swift; sourceTree = "<group>"; };
 		D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/Screens/WorkoutView.swift; sourceTree = "<group>"; };
+		E00000000000000000000001 /* BamGioUITests/BamGioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGioUITests/BamGioUITests.swift; sourceTree = "<group>"; };
+		E00000000000000000000002 /* BamGioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BamGioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +95,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E00000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -93,6 +110,7 @@
 			children = (
 				000000000000000000000006 /* BamGio.app */,
 				000000000000000000000007 /* BamGioActivity.appex */,
+				E00000000000000000000002 /* BamGioUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -115,6 +133,7 @@
 				000000000000000000000005 /* BamGioActivity/BamGioActivity.swift */,
 				000000000000000000000009 /* BamGio/Info.plist */,
 				00000000000000000000000A /* BamGioActivity/Info.plist */,
+				E00000000000000000000001 /* BamGioUITests/BamGioUITests.swift */,
 				000000000000000000000008 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -158,6 +177,24 @@
 			productReference = 000000000000000000000006 /* BamGio.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E00000000000000000000007 /* BamGioUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E0000000000000000000000A /* Build configuration list for PBXNativeTarget "BamGioUITests" */;
+			buildPhases = (
+				E00000000000000000000004 /* Sources */,
+				E00000000000000000000005 /* Frameworks */,
+				E00000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E00000000000000000000009 /* PBXTargetDependency */,
+			);
+			name = BamGioUITests;
+			productName = BamGioUITests;
+			productReference = E00000000000000000000002 /* BamGioUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -169,10 +206,10 @@
 			};
 			buildConfigurationList = 000000000000000000000026 /* Build configuration list for PBXProject "BamGio" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = vi;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				vi,
+				en,
 				Base,
 			);
 			mainGroup = 00000000000000000000000B;
@@ -182,6 +219,7 @@
 			targets = (
 				000000000000000000000023 /* BamGio */,
 				000000000000000000000015 /* BamGioActivity */,
+				E00000000000000000000007 /* BamGioUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -199,6 +237,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				C11111111111111111111111 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E00000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -234,6 +279,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E00000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E00000000000000000000003 /* BamGioUITests/BamGioUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -241,6 +294,11 @@
 			isa = PBXTargetDependency;
 			target = 000000000000000000000015 /* BamGioActivity */;
 			targetProxy = 922453F7306697E2008D277A /* PBXContainerItemProxy */;
+		};
+		E00000000000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000023 /* BamGio */;
+			targetProxy = E00000000000000000000008 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -368,6 +426,55 @@
 			};
 			name = Release;
 		};
+		E0000000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8C9R47832Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.doquan.bamgio.native.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = BamGio;
+			};
+			name = Debug;
+		};
+		E0000000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8C9R47832Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.doquan.bamgio.native.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = BamGio;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -394,6 +501,15 @@
 			buildConfigurations = (
 				000000000000000000000024 /* Debug */,
 				000000000000000000000025 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E0000000000000000000000A /* Build configuration list for PBXNativeTarget "BamGioUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E0000000000000000000000B /* Debug */,
+				E0000000000000000000000C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

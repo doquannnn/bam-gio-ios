@@ -113,8 +113,10 @@ Hợp đồng component:
 - **Kết thúc** (có xác nhận, lưu vào Sức khỏe) thay cho **Đặt lại**. Không có nút
   quay về Cài đặt khi đang tập vì phiên HealthKit đang chạy.
 - Nhãn trạng thái phiên (đang chạy/tạm dừng) thay cho nhãn giữ sáng màn hình.
-- Thiết bị: thanh âm lượng tiếng tích và hàng Sức khỏe thay cho hai công tắc giữ
-  sáng/trộn nhạc của PWA.
+- Thiết bị: thanh âm lượng tiếng tích, công tắc "Keep screen on" (giữ sáng khi đang
+  tập và app đang mở, mặc định bật) và hàng Sức khỏe; không có công tắc trộn nhạc
+  vì audio luôn `mixWithOthers`.
+- Giao diện viết tiếng Anh (từ 21/10/2026); "rep" chứa nhiều "set" (hiệp) như PWA.
 - **Rep/hiệp khi nghỉ:** màn hình app theo PWA (hiển thị hiệp *sắp* tập, khớp dòng
   "Tiếp theo"). Live Activity vẫn hiển thị hiệp *vừa xong*, như test hiện có
   `Between-rep rest retains completed rep`. Cần quyết định có thống nhất hay không.

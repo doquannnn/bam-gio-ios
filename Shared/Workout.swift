@@ -23,19 +23,19 @@ struct WorkoutConfig: Codable, Equatable {
         let c = normalized
         var result: [WorkoutPhase] = []
         var cursor: TimeInterval = 0
-        func append(_ title: String, _ seconds: Int, _ rep: Int, _ set: Int) {
+        func append(_ kind: WorkoutPhaseKind, _ seconds: Int, _ rep: Int, _ set: Int) {
             guard seconds > 0 else { return }
-            result.append(WorkoutPhase(title: title, rep: rep, set: set,
+            result.append(WorkoutPhase(title: kind.title, rep: rep, set: set,
                                        start: cursor, end: cursor + Double(seconds)))
             cursor += Double(seconds)
         }
-        append("Chuẩn bị", c.prep, 1, 1)
+        append(.prep, c.prep, 1, 1)
         for rep in 1...c.reps {
             for set in 1...c.sets {
-                append("Tập", c.work, rep, set)
-                if set < c.sets { append("Nghỉ giữa hiệp", c.restSet, rep, set) }
+                append(.work, c.work, rep, set)
+                if set < c.sets { append(.restSet, c.restSet, rep, set) }
             }
-            if rep < c.reps { append("Nghỉ giữa rep", c.restRep, rep, c.sets) }
+            if rep < c.reps { append(.restRep, c.restRep, rep, c.sets) }
         }
         return result
     }
@@ -51,34 +51,34 @@ struct WorkoutPhase: Equatable {
     var kind: WorkoutPhaseKind { WorkoutPhaseKind(title: title) }
 }
 
-/// Loại pha cho giao diện. Lịch tập và payload Live Activity vẫn lưu `title`
-/// tiếng Việt để tương thích dữ liệu cũ; giao diện chỉ đọc qua `kind`.
+/// Loại pha cho giao diện. Lịch tập và payload Live Activity lưu `title`; bản cũ
+/// lưu tiêu đề tiếng Việt nên `init(title:)` nhận cả hai. Giao diện chỉ đọc qua `kind`.
 enum WorkoutPhaseKind: CaseIterable {
     case prep, work, restSet, restRep
 
     init(title: String) {
         switch title {
-        case "Chuẩn bị": self = .prep
-        case "Nghỉ giữa hiệp": self = .restSet
-        case "Nghỉ giữa rep": self = .restRep
+        case Self.prep.title, "Chuẩn bị": self = .prep
+        case Self.restSet.title, "Nghỉ giữa hiệp": self = .restSet
+        case Self.restRep.title, "Nghỉ giữa rep": self = .restRep
         default: self = .work
         }
     }
 
     var title: String {
         switch self {
-        case .prep: "Chuẩn bị"
-        case .work: "Tập"
-        case .restSet: "Nghỉ giữa hiệp"
-        case .restRep: "Nghỉ giữa rep"
+        case .prep: "Get Ready"
+        case .work: "Work"
+        case .restSet: "Rest Between Sets"
+        case .restRep: "Rest Between Reps"
         }
     }
 
     /// Nhãn chú giải timeline.
     var shortTitle: String {
         switch self {
-        case .restSet: "Nghỉ hiệp"
-        case .restRep: "Nghỉ rep"
+        case .restSet: "Set rest"
+        case .restRep: "Rep rest"
         default: title
         }
     }
@@ -86,10 +86,10 @@ enum WorkoutPhaseKind: CaseIterable {
     /// Dòng phụ dưới badge pha, giống `theme.js` của PWA.
     var encouragement: String {
         switch self {
-        case .prep: "Sẵn sàng nào!"
-        case .work: "Cố lên!"
-        case .restSet: "Thả lỏng một chút"
-        case .restRep: "Lấy sức cho rep tiếp theo"
+        case .prep: "Get set!"
+        case .work: "Keep going!"
+        case .restSet: "Shake it out"
+        case .restRep: "Recover for the next rep"
         }
     }
 
@@ -102,15 +102,15 @@ extension Array where Element == WorkoutPhase {
     }
 
     /// Hiệp người tập đang làm hoặc sắp làm. Pha nghỉ mang số hiệp vừa xong,
-    /// nên lấy theo pha tập kế tiếp để khớp dòng "Tiếp theo" (PWA `describeRepSet`).
+    /// nên lấy theo pha tập kế tiếp để khớp dòng "Next" (PWA `describeRepSet`).
     func activeWorkPhase(for phase: WorkoutPhase) -> WorkoutPhase {
         phase.kind == .work ? phase : self.phase(after: phase) ?? phase
     }
 
-    /// Phần sau "Tiếp theo: " (PWA `describeNext`).
+    /// Phần sau "Next: " (PWA `describeNext`).
     func nextDescription(after phase: WorkoutPhase) -> String {
-        guard let next = self.phase(after: phase) else { return "Kết thúc buổi tập" }
-        return next.kind == .work ? "Tập · Rep \(next.rep) · Hiệp \(next.set)" : next.kind.title
+        guard let next = self.phase(after: phase) else { return "End of workout" }
+        return next.kind == .work ? "Work · Rep \(next.rep) · Set \(next.set)" : next.kind.title
     }
 }
 
@@ -118,7 +118,7 @@ extension WorkoutConfig {
     func repSetDescription(for phase: WorkoutPhase, in phases: [WorkoutPhase]) -> String {
         let active = phases.activeWorkPhase(for: phase)
         let c = normalized
-        return "Rep \(active.rep)/\(c.reps) · Hiệp \(active.set)/\(c.sets)"
+        return "Rep \(active.rep)/\(c.reps) · Set \(active.set)/\(c.sets)"
     }
 
     var totalSets: Int { normalized.reps * normalized.sets }
@@ -126,10 +126,11 @@ extension WorkoutConfig {
     /// Mô tả cấu trúc dưới timeline (PWA `describeStructure`).
     var structureDescription: String {
         let c = normalized
-        let betweenSets = c.sets > 1 && c.restSet > 0 ? ", nghỉ \(c.restSet)s giữa các hiệp" : ""
+        let sets = c.sets == 1 ? "1 set" : "\(c.sets) sets"
+        let betweenSets = c.sets > 1 && c.restSet > 0 ? ", \(c.restSet)s rest between sets" : ""
         let betweenReps = c.reps > 1 && c.restRep > 0
-            ? " Hết một rep nghỉ \(c.restRep)s rồi sang rep tiếp theo." : ""
-        return "Mỗi rep gồm \(c.sets) hiệp × \(c.work)s\(betweenSets).\(betweenReps)"
+            ? " After each rep, rest \(c.restRep)s before the next one." : ""
+        return "Each rep has \(sets) × \(c.work)s\(betweenSets).\(betweenReps)"
     }
 }
 
@@ -208,8 +209,8 @@ struct WorkoutPhaseDisplay: Codable, Hashable {
     let end: Date
     let pausedRemaining: TimeInterval?
 
-    var position: String { "Rep \(rep)/\(reps) · Hiệp \(set)/\(sets)" }
-    var compactPosition: String { "R\(rep) H\(set)" }
+    var position: String { "Rep \(rep)/\(reps) · Set \(set)/\(sets)" }
+    var compactPosition: String { "R\(rep) S\(set)" }
     var kind: WorkoutPhaseKind { WorkoutPhaseKind(title: title) }
     var isRest: Bool { kind.isRest }
 }

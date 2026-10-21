@@ -24,13 +24,13 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Bấm Giờ chỉ dùng phiên tập bạn bắt đầu, không yêu cầu đọc nhịp tim hay lịch sử sức khoẻ.</string>
+	<string>Bấm Giờ only uses the workouts you start. It never reads your heart rate or health history.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Bấm Giờ ghi buổi tập để theo dõi rep, hiệp và thời gian khi bạn khoá màn hình.</string>
+	<string>Bấm Giờ saves your workout so it can keep tracking reps, sets and time while your iPhone is locked.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

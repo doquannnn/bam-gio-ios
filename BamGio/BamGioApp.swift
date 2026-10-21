@@ -1,19 +1,32 @@
 import SwiftUI
 
+/// Store sống cùng tiến trình, không phụ thuộc view: khi app bị crash giữa buổi,
+/// iOS 26+ mở lại app ở nền để khôi phục phiên HealthKit mà không dựng giao diện,
+/// nên việc khôi phục phải chạy từ lúc launch chứ không đợi `.task` của view.
+@MainActor
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    let store = WorkoutStore()
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Task { await store.restore() }
+        return true
+    }
+}
+
 @main
 struct BamGioApp: App {
-    @StateObject private var store = WorkoutStore()
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            ContentView(store: store)
+            ContentView(store: appDelegate.store)
                 // Design chỉ có bộ token sáng; giữ giao diện sáng cho tới khi có token tối.
                 .preferredColorScheme(.light)
-                .task { await store.restore() }
-                .onChange(of: scenePhase) { _, phase in
+                .onChange(of: scenePhase, initial: true) { _, phase in
                     Log.app.info("Scene phase \(String(describing: phase), privacy: .public)")
-                    if phase == .active { Task { await store.restore() } }
+                    Task { await appDelegate.store.scenePhaseChanged(to: phase) }
                 }
         }
     }
@@ -43,6 +56,7 @@ struct ContentView: View {
                     SettingsView(
                         config: $store.config,
                         tickVolume: $store.countdownTickVolume,
+                        keepScreenAwake: $store.keepScreenAwake,
                         notices: notices,
                         isBusy: store.updating,
                         onStart: { Task { await store.start() } }
@@ -52,7 +66,33 @@ struct ContentView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .tint(BamColor.action)
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if WorkoutStore.isUITesting { debugProbe }
+        }
+        #endif
     }
+
+    #if DEBUG
+    /// Phần tử trợ năng ẩn cho BamGioUITests; chỉ có khi chạy với `-uiTesting`.
+    private var debugProbe: some View {
+        VStack(spacing: 0) {
+            probe("debug.idleTimer", store.debugIdleTimerDisabled ? "on" : "off")
+            probe("debug.bgPublishes", "\(store.debugBackgroundPublishes)")
+            probe("debug.audioRestarts", "\(store.debugAudioRestarts)")
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func probe(_ id: String, _ value: String) -> some View {
+        Text(value)
+            .font(.system(size: 1))
+            .opacity(0.02)
+            .frame(width: 2, height: 2)
+            .accessibilityIdentifier(id)
+            .accessibilityValue(value)
+    }
+    #endif
 
     private var notices: [WorkoutNotice] {
         [

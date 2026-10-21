@@ -15,8 +15,8 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         case unavailable, permissionDenied
         var errorDescription: String? {
             switch self {
-            case .unavailable: return "Thiết bị không hỗ trợ phiên tập Sức khoẻ."
-            case .permissionDenied: return "Cần cho phép ghi Buổi tập trong Sức khoẻ để theo dõi từng hiệp khi khoá máy."
+            case .unavailable: return "This device doesn’t support Health workout sessions."
+            case .permissionDenied: return "Allow Bấm Giờ to write Workouts in Health so it can track each set while your iPhone is locked."
             }
         }
     }
@@ -115,7 +115,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
                     self.stopping = nil
                     pending.resume()
                 } else {
-                    self.onFailure?("Phiên tập nền đã kết thúc. Mở app để tiếp tục.")
+                    self.onFailure?("The background workout ended. Open the app to continue.")
                 }
             }
         }
@@ -130,7 +130,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
             } else {
                 self.active = nil
                 self.builder = nil
-                self.onFailure?("Phiên tập nền bị gián đoạn: \(error.localizedDescription)")
+                self.onFailure?("The background workout was interrupted: \(error.localizedDescription)")
             }
         }
     }
