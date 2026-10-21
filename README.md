@@ -62,12 +62,15 @@ Tài liệu Apple:
 
 ```sh
 xcodebuild -project BamGio.xcodeproj -scheme BamGio \
-  -sdk iphonesimulator -derivedDataPath /tmp/bamgio-native-build \
+  -destination 'generic/platform=iOS' -derivedDataPath /tmp/bamgio-native-build \
   CODE_SIGNING_ALLOWED=NO build
 xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
   Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
 /tmp/bamgio-native-tests
 ```
+
+Không dùng iOS Simulator: máy phát triển không đủ cấu hình nên đã gỡ thiết bị ảo
+và runtime simulator. Mọi lần chạy thử giao diện và hành vi đều cài lên iPhone thật.
 
 Chạy máy thật: chọn Apple Development Team cho **cả hai target**, chọn iPhone rồi
 Run. Bundle ID đang dùng `com.doquan.bamgio.native` và
@@ -86,13 +89,22 @@ Trust/Verify nhà phát triển là điều kiện riêng; không mặc định 
 ### Tự gia hạn qua Wi-Fi
 
 LaunchAgent `com.doquan.bamgio.renew` chạy `scripts/renew-device-signing.sh`
-mỗi 3 giờ và khi đăng nhập/khởi động Mac. Khi bản đang cài còn dưới 3 ngày, script:
+mỗi 15 phút và khi đăng nhập/khởi động Mac. Ngoài cửa sổ gia hạn script chỉ đọc
+hạn đã lưu rồi thoát; chạy dày để bắt được lúc iPhone kết nối được. Khi bản đang
+cài còn dưới 3 ngày, script:
 
-1. Kiểm tra iPhone có kết nối Wi-Fi với Mac (`devicectl`); nếu không, thử lại lần sau.
+1. Kiểm tra iPhone kết nối được với Mac (`devicectl` báo `available` hoặc
+   `connected`) và Xcode còn tài khoản Apple ID; nếu không, thử lại lần sau.
 2. Lấy nhánh `main` trên GitHub vào bản clone riêng ở `~/Library/Caches/BamGio`
    (tiến trình nền không được đọc `~/Desktop`) — **chỉ code đã push mới được cài**.
 3. Chuyển profile cũ sang `~/Library/Caches/BamGio/profile-backup` để buộc Xcode
-   tạo profile 7 ngày mới, build/ký, kiểm tra hạn mới, rồi cài đè qua Wi-Fi.
+   tạo profile 7 ngày mới, build/ký cho `generic/platform=iOS` (không cần iPhone
+   mở khoá), kiểm tra hạn mới, rồi cài đè qua Wi-Fi (thử 5 lần, cách 60 giây).
+
+Kết nối Wi-Fi cần Mac mở được TCP tới iPhone (dịch vụ `_remotepairing._tcp`,
+thường cổng 49152). Mac thấy iPhone qua Bonjour nhưng `devicectl` vẫn báo
+`unavailable` (lỗi 4016) thì kiểm tra VPN trên iPhone, mạng khách và cách ly thiết
+bị (AP isolation) trên router; xem `log show --predicate 'process == "remotepairingd"'`.
 
 Cài hoặc cập nhật agent sau khi sửa script: `scripts/install-renew-agent.sh`.
 Log ở `~/Library/Logs/BamGio/renew.log`, hạn bản đang cài ở
@@ -103,8 +115,10 @@ Gỡ: `launchctl bootout gui/$(id -u)/com.doquan.bamgio.renew` và xoá plist tr
 
 Điều kiện: Mac bật, đã đăng nhập, không ngủ suốt cửa sổ 3 ngày; iPhone cùng mạng
 Wi-Fi. Không thể chạy trên cloud vì cần tài khoản Apple trong Xcode, keychain ký
-và mạng nội bộ tới iPhone. Thông báo macOS chỉ hiện khi đã gia hạn xong hoặc khi
-còn dưới 24 giờ mà vẫn lỗi.
+và mạng nội bộ tới iPhone. Thông báo macOS hiện khi đã gia hạn xong, khi còn
+dưới 24 giờ mà vẫn lỗi, và ngay lập tức khi Xcode mất đăng nhập Apple ID (lỗi
+“No Accounts”/credentials keychain): đăng nhập lại ở Xcode > Settings > Accounts
+rồi chạy lệnh `FORCE=1` ở trên.
 
 Khi gặp “Is No Longer Available”, **ghi nhận bằng chứng trước khi cài đè**:
 
@@ -161,7 +175,7 @@ https://developer.apple.com/help/account/basics/about-your-developer-account
    video/ghi âm ở app khác rồi quay về Home. Xác nhận tiếng tích kêu lại và Island
    vẫn sang pha mới mà không cần mở app.
 8. Force quit/mở lại, màn hình Always On, tiết kiệm pin và font lớn: kiểm tra trên
-   thiết bị thật; Simulator không thay thế được kiểm tra hành vi nền của iOS.
+   thiết bị thật.
 
 Repo iOS này độc lập với Netlify; push tại đây không deploy PWA.
 
