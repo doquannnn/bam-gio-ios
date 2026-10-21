@@ -15,7 +15,7 @@ private struct BamCatalog: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Catalog BamGio").bamFont(.title).foregroundStyle(BamColor.text)
 
-                    BamGroup(title: "Màu theo vai trò") {
+                    BamGroup(title: "Role colors") {
                         swatches([
                             ("background", BamColor.background), ("surface", BamColor.surface),
                             ("text", BamColor.text), ("textSecondary", BamColor.textSecondary),
@@ -25,7 +25,7 @@ private struct BamCatalog: View {
                         ])
                     }
 
-                    BamGroup(title: "Pha") {
+                    BamGroup(title: "Phases") {
                         ForEach(WorkoutPhaseKind.allCases, id: \.self) { kind in
                             HStack {
                                 BamPhaseBadge(kind: kind)
@@ -36,13 +36,13 @@ private struct BamCatalog: View {
                         }
                     }
 
-                    BamGroup(title: "Chữ") {
+                    BamGroup(title: "Type") {
                         VStack(alignment: .leading, spacing: BamSpace.s2) {
-                            Text("Tiêu đề 26").bamFont(.title)
-                            Text("Nhóm 20").bamFont(.group)
-                            Text("Nhãn hàng 15").bamFont(.fieldLabel)
-                            Text("Phụ 13").bamFont(.small)
-                            Text("Chú thích 12").bamFont(.caption)
+                            Text("Title 26").bamFont(.title)
+                            Text("Group 20").bamFont(.group)
+                            Text("Field label 15").bamFont(.fieldLabel)
+                            Text("Small 13").bamFont(.small)
+                            Text("Caption 12").bamFont(.caption)
                             Text("9:25").bamFont(.metric).monospacedDigit()
                             Text("15").bamFont(.countdown).monospacedDigit()
                         }
@@ -50,41 +50,41 @@ private struct BamCatalog: View {
                         .padding(.vertical, BamSpace.s4)
                     }
 
-                    BamGroup(title: "Nút") {
+                    BamGroup(title: "Buttons") {
                         VStack(spacing: BamSpace.s3) {
-                            Button("Chính") {}.buttonStyle(BamPillButtonStyle())
-                            Button("Phụ") {}.buttonStyle(BamPillButtonStyle(prominence: .secondary))
-                            Button("Vô hiệu") {}.buttonStyle(BamPillButtonStyle()).disabled(true)
+                            Button("Primary") {}.buttonStyle(BamPillButtonStyle())
+                            Button("Secondary") {}.buttonStyle(BamPillButtonStyle(prominence: .secondary))
+                            Button("Disabled") {}.buttonStyle(BamPillButtonStyle()).disabled(true)
                             HStack(spacing: BamSpace.s8) {
-                                BamSessionControl(title: "Kết thúc", systemImage: "stop.fill") {}
-                                BamSessionControl(title: "Tạm dừng", systemImage: "pause.fill", isPrimary: true) {}
-                                BamSessionControl(title: "Bỏ qua", systemImage: "forward.end.fill") {}
+                                BamSessionControl(title: "End", systemImage: "stop.fill") {}
+                                BamSessionControl(title: "Pause", systemImage: "pause.fill", isPrimary: true) {}
+                                BamSessionControl(title: "Skip", systemImage: "forward.end.fill") {}
                             }
                         }
                         .padding(.vertical, BamSpace.s4)
                     }
 
-                    BamGroup(title: "Trường") {
-                        BamFieldRow(title: "Số rep", hint: "Mỗi rep gồm nhiều hiệp") {
-                            BamNumberStepper(title: "Số rep", value: $count, range: 1...99, step: 1,
+                    BamGroup(title: "Fields") {
+                        BamFieldRow(title: "Reps", hint: "Each rep contains several sets") {
+                            BamNumberStepper(title: "Reps", value: $count, range: 1...99, step: 1,
                                              field: SettingField.reps, focus: $focus)
                         }
-                        BamFieldRow(title: "Thời gian mỗi hiệp", hint: "Giá trị chạm giới hạn dưới") {
-                            BamNumberStepper(title: "Thời gian mỗi hiệp", value: $seconds, range: 30...3599, step: 5,
+                        BamFieldRow(title: "Work per set", hint: "Value at the lower limit") {
+                            BamNumberStepper(title: "Work per set", value: $seconds, range: 30...3599, step: 5,
                                              field: SettingField.work, focus: $focus)
                         }
                         TickVolumeRow(volume: $volume)
                     }
 
-                    BamGroup(title: "Trạng thái") {
+                    BamGroup(title: "Status") {
                         VStack(alignment: .leading, spacing: BamSpace.s3) {
                             HStack {
-                                BamStatusPill(text: "Đang chạy", systemImage: "figure.strengthtraining.functional")
-                                BamStatusPill(text: "Tạm dừng", systemImage: "pause.fill", tone: .info)
-                                BamStatusPill(text: "Lỗi", systemImage: "exclamationmark.triangle", tone: .warning)
+                                BamStatusPill(text: "Running", systemImage: "figure.strengthtraining.functional")
+                                BamStatusPill(text: "Paused", systemImage: "pause.fill", tone: .info)
+                                BamStatusPill(text: "Error", systemImage: "exclamationmark.triangle", tone: .warning)
                             }
-                            BamNotice(message: "Chưa có quyền ghi Buổi tập vào Sức khỏe.", systemImage: "heart.text.clipboard")
-                            HStack { BamMetricCard(title: "Tổng thời gian", value: "9:25"); BamMetricCard(title: "Tổng số hiệp", value: "12 hiệp", font: .metricCompact) }
+                            BamNotice(message: "Health permission to write Workouts is missing.", systemImage: "heart.text.clipboard")
+                            HStack { BamMetricCard(title: "Total time", value: "9:25"); BamMetricCard(title: "Total sets", value: "12 sets", font: .metricCompact) }
                             BamPhaseTimeline(phases: WorkoutConfig(restRep: 30).phases, progress: 0.3)
                             BamPhaseLegend()
                         }

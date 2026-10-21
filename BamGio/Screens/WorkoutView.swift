@@ -46,8 +46,8 @@ struct WorkoutView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: BamMotion.state), value: snapshot.kind)
         }
         .background(BamColor.background.ignoresSafeArea())
-        .confirmationDialog("Kết thúc buổi tập này?", isPresented: $confirmEnd, titleVisibility: .visible) {
-            Button("Kết thúc và lưu buổi tập", role: .destructive, action: onEnd)
+        .confirmationDialog("End this workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("End and Save Workout", role: .destructive, action: onEnd)
         }
     }
 
@@ -57,9 +57,9 @@ struct WorkoutView: View {
         HStack(spacing: BamSpace.s2) {
             if !snapshot.isDone {
                 if snapshot.isPaused {
-                    BamStatusPill(text: "Đang tạm dừng", systemImage: "pause.fill", tone: .info)
+                    BamStatusPill(text: "Paused", systemImage: "pause.fill", tone: .info)
                 } else {
-                    BamStatusPill(text: "Buổi tập đang chạy", systemImage: "figure.strengthtraining.functional")
+                    BamStatusPill(text: "Workout in progress", systemImage: "figure.strengthtraining.functional")
                 }
             }
             Spacer(minLength: 0)
@@ -101,13 +101,13 @@ struct WorkoutView: View {
                 .minimumScaleFactor(0.4)
                 .foregroundStyle(BamColor.text)
                 .contentTransition(.numericText(countsDown: true))
-                .accessibilityLabel("Còn \(snapshot.countdownText) trong pha \(snapshot.kind.title)")
+                .accessibilityLabel("\(snapshot.countdownText) left in \(snapshot.kind.title)")
                 .accessibilityAddTraits(.updatesFrequently)
             Text(snapshot.repSet)
                 .bamFont(.small)
                 .foregroundStyle(BamColor.textSecondary)
             if snapshot.isPaused {
-                Text("Tạm dừng")
+                Text("Paused")
                     .bamFont(.smallEmphasis)
                     .foregroundStyle(BamColor.action)
             }
@@ -125,16 +125,16 @@ struct WorkoutView: View {
                             in: RoundedRectangle(cornerRadius: BamRadius.badge, style: .continuous))
                 .padding(.bottom, BamSpace.s2)
                 .accessibilityHidden(true)
-            Text("Hoàn thành!")
+            Text("Done!")
                 .bamFont(.doneTitle)
                 .foregroundStyle(BamColor.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("Bạn đã hoàn tất buổi tập.")
+            Text("You finished your workout.")
                 .bamFont(.small)
                 .foregroundStyle(BamColor.textSecondary)
             FlowLayout(horizontalSpacing: BamSpace.s5, verticalSpacing: BamSpace.s2) {
-                finishMetric("\(session.config.totalSets)", title: "Tổng hiệp")
-                finishMetric(workoutTime(session.total), title: "Thời gian")
+                finishMetric("\(session.config.totalSets)", title: "Total sets")
+                finishMetric(workoutTime(session.total), title: "Time")
             }
             .padding(.top, BamSpace.s3)
         }
@@ -154,9 +154,9 @@ struct WorkoutView: View {
     private func bottom(_ snapshot: WorkoutSnapshot) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Đã qua \(workoutTime(snapshot.elapsed))")
+                Text("Elapsed \(workoutTime(snapshot.elapsed))")
                 Spacer(minLength: BamSpace.s3)
-                Text("Còn lại \(workoutTime(snapshot.remaining))")
+                Text("Remaining \(workoutTime(snapshot.remaining))")
             }
             .bamFont(.small)
             .monospacedDigit()
@@ -179,11 +179,11 @@ struct WorkoutView: View {
 
     private func sessionControls(_ snapshot: WorkoutSnapshot) -> some View {
         FlowLayout(horizontalSpacing: BamSpace.s8, verticalSpacing: BamSpace.s4) {
-            BamSessionControl(title: "Kết thúc", systemImage: "stop.fill") { confirmEnd = true }
-            BamSessionControl(title: snapshot.isPaused ? "Tiếp tục" : "Tạm dừng",
+            BamSessionControl(title: "End", systemImage: "stop.fill") { confirmEnd = true }
+            BamSessionControl(title: snapshot.isPaused ? "Resume" : "Pause",
                               systemImage: snapshot.isPaused ? "play.fill" : "pause.fill",
                               isPrimary: true, action: onTogglePause)
-            BamSessionControl(title: "Bỏ qua", systemImage: "forward.end.fill", action: onSkip)
+            BamSessionControl(title: "Skip", systemImage: "forward.end.fill", action: onSkip)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, BamSpace.s6)
@@ -198,9 +198,9 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var doneButtons: some View {
-        Button("Tập lại", action: onRestart)
+        Button("Go Again", action: onRestart)
             .buttonStyle(BamPillButtonStyle())
-        Button("Cài đặt", action: onSettings)
+        Button("Settings", action: onSettings)
             .buttonStyle(BamPillButtonStyle(prominence: .secondary))
     }
 }
@@ -248,12 +248,12 @@ struct WorkoutSnapshot {
 
     var nextLine: String? {
         guard let phase else { return nil }
-        return "Tiếp theo: " + phases.nextDescription(after: phase)
+        return "Next: " + phases.nextDescription(after: phase)
     }
 
     var announcement: String {
-        guard phase != nil else { return "Hoàn thành buổi tập" }
-        return kind.title + (isPaused ? ", tạm dừng" : "") + ". " + repSet
+        guard phase != nil else { return "Workout complete" }
+        return kind.title + (isPaused ? ", paused" : "") + ". " + repSet
     }
 }
 

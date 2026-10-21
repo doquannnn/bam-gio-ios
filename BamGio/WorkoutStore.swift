@@ -20,15 +20,20 @@ final class WorkoutStore: ObservableObject {
     @Published var countdownTickVolume: Float {
         didSet {
             defaults.set(countdownTickVolume, forKey: "native.countdownTickVolume.v1")
-            if countdownTickVolume == 0 {
-                countdownAudio.stop()
-            }
             audioRefreshTask?.cancel()
             audioRefreshTask = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
                 self?.refreshCountdownAudio()
             }
+        }
+    }
+    /// Giữ màn hình sáng khi buổi tập đang chạy và app ở trên cùng (PWA "giữ sáng").
+    /// iOS chỉ cho tắt khoá tự động khi app đang mở; ở nền máy vẫn khoá theo cài đặt.
+    @Published var keepScreenAwake: Bool {
+        didSet {
+            defaults.set(keepScreenAwake, forKey: "native.keepScreenAwake.v1")
+            updateIdleTimer()
         }
     }
     @Published private(set) var session: WorkoutSession?
@@ -45,10 +50,39 @@ final class WorkoutStore: ObservableObject {
     /// lúc mở app); Timer chạy lại ngay thay vì đợi tới lần đổi pha sau.
     private var needsResync = false
     private var audioRefreshTask: Task<Void, Never>?
+    private var audioRetryTask: Task<Void, Never>?
     private var restored = false
+    /// Theo scenePhase, không theo `applicationState` (có thể còn `.inactive` lúc chuyển).
+    private var isForeground = false
+
+    #if DEBUG
+    /// Hook cho BamGioUITests (`-uiTesting`): đọc kết quả mà UI không hiện ra.
+    static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+    @Published private(set) var debugIdleTimerDisabled = false
+    /// Số lần gửi Live Activity khi app ở nền: chỉ tăng nếu iOS còn cho app chạy.
+    @Published private(set) var debugBackgroundPublishes = 0
+    @Published private(set) var debugAudioRestarts = 0
+    #endif
+
+    /// Test UI không ghi buổi tập rác vào Sức khoẻ.
+    private var savesToHealth: Bool {
+        #if DEBUG
+        return !Self.isUITesting
+        #else
+        return true
+        #endif
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        #if DEBUG
+        if Self.isUITesting, ProcessInfo.processInfo.arguments.contains("-uiTestReset") {
+            for key in ["native.config.v1", "native.session.v1", "native.countdownTickVolume.v1",
+                        "native.keepScreenAwake.v1"] {
+                defaults.removeObject(forKey: key)
+            }
+        }
+        #endif
         config = defaults.data(forKey: "native.config.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutConfig.self, from: $0) }?.normalized ?? WorkoutConfig()
         if defaults.object(forKey: "native.countdownTickVolume.v1") != nil {
@@ -58,9 +92,13 @@ final class WorkoutStore: ObservableObject {
             countdownTickVolume = defaults.object(forKey: "native.countdownTicks.v1") == nil ||
                 defaults.bool(forKey: "native.countdownTicks.v1") ? 0.45 : 0
         }
+        keepScreenAwake = defaults.object(forKey: "native.keepScreenAwake.v1") as? Bool ?? true
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
         countdownAudio.onNeedsRestart = { [weak self] in
+            #if DEBUG
+            self?.debugAudioRestarts += 1
+            #endif
             // Có thể đã qua ranh giới pha khi app không chạy: đồng bộ cả Live Activity.
             Task { await self?.synchronize() }
         }
@@ -99,11 +137,11 @@ final class WorkoutStore: ObservableObject {
                     healthMessage = nil
                 } else if session?.startedAt != nil, (session?.remaining(at: Date()) ?? 0) > 0 {
                     self.session?.pause(at: Date())
-                    healthMessage = "Bấm Tiếp tục để khởi động phiên tập nền cho buổi tập đang lưu."
+                    healthMessage = "Tap Resume to restart background tracking for your saved workout."
                 }
             } catch {
                 session?.pause(at: Date())
-                healthMessage = "Không khôi phục được phiên tập nền: \(error.localizedDescription)"
+                healthMessage = "Couldn’t restore the background workout: \(error.localizedDescription)"
             }
             updating = false
         }
@@ -163,8 +201,8 @@ final class WorkoutStore: ObservableObject {
         updating = true
         audioRefreshTask?.cancel()
         countdownAudio.stop()
-        do { try await health.finish(at: Date(), save: true) }
-        catch { healthMessage = "Không lưu được buổi tập: \(error.localizedDescription)" }
+        do { try await health.finish(at: Date(), save: savesToHealth) }
+        catch { healthMessage = "Couldn’t save the workout: \(error.localizedDescription)" }
         session = nil
         updating = false
         await synchronize()
@@ -191,14 +229,53 @@ final class WorkoutStore: ObservableObject {
         timer?.tolerance = 0.1
     }
 
+    /// Gọi khi scene đổi trạng thái. Ra nền: đảm bảo audio giữ app chạy vẫn phát
+    /// trước khi iOS treo app, vì chỉ app đang chạy mới đổi pha được trên Island.
+    func scenePhaseChanged(to phase: ScenePhase) async {
+        isForeground = phase == .active
+        updateIdleTimer()
+        switch phase {
+        case .active:
+            await restore()
+        case .background:
+            guard let session, session.startedAt != nil, session.remaining(at: Date()) > 0 else { return }
+            let task = UIApplication.shared.beginBackgroundTask(withName: "BamGio.sync")
+            if !countdownAudio.isRunning { refreshCountdownAudio() }
+            await synchronize()
+            UIApplication.shared.endBackgroundTask(task)
+        default:
+            break
+        }
+    }
+
+    private func updateIdleTimer() {
+        let running = session?.startedAt != nil && (session?.remaining(at: Date()) ?? 0) > 0
+        let disabled = keepScreenAwake && running && isForeground
+        if UIApplication.shared.isIdleTimerDisabled != disabled {
+            UIApplication.shared.isIdleTimerDisabled = disabled
+        }
+        #if DEBUG
+        debugIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
+        #endif
+    }
+
     private func refreshCountdownAudio(at now: Date = Date()) {
+        audioRetryTask?.cancel()
         guard let session, session.startedAt != nil, session.remaining(at: now) > 0 else {
             countdownAudio.stop()
             return
         }
         let scheduled = countdownAudio.schedule(
             offsets: session.countdownCueOffsets(at: now), volume: countdownTickVolume)
-        audioMessage = scheduled ? nil : "Không khởi động được âm thanh nền."
+        audioMessage = scheduled ? nil : "Couldn’t start background audio. The Live Activity may pause until you reopen the app."
+        guard !scheduled else { return }
+        // Thường do đang bị ngắt (cuộc gọi). Thử lại định kỳ thay vì đợi lần đổi
+        // pha sau, vì không có audio thì app sẽ bị treo ở nền.
+        audioRetryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            self?.refreshCountdownAudio()
+        }
     }
 
     // System-rendered countdown handles seconds. Publish only at phase changes,
@@ -210,14 +287,14 @@ final class WorkoutStore: ObservableObject {
         }
         needsResync = false
         updating = true
-        defer { updating = false; configureTimer() }
+        defer { updating = false; configureTimer(); updateIdleTimer() }
         let now = Date()
         persist()
         lastPublishedPhase = session?.phase(at: now)
         if let session, session.remaining(at: now) <= 0 {
             countdownAudio.stop()
-            do { try await health.finish(at: now, save: true) }
-            catch { healthMessage = "Buổi tập đã xong nhưng chưa lưu được vào Sức khoẻ: \(error.localizedDescription)" }
+            do { try await health.finish(at: now, save: savesToHealth) }
+            catch { healthMessage = "Workout finished but couldn’t be saved to Health: \(error.localizedDescription)" }
         }
         for activity in Activity<WorkoutAttributes>.activities {
             if activity.attributes.sessionID != session?.id || (session?.remaining(at: now) ?? 0) <= 0 {
@@ -240,25 +317,28 @@ final class WorkoutStore: ObservableObject {
         let label = state.phase.map { "\($0.compactPosition) \($0.title)" } ?? "-"
         let background = UIApplication.shared.applicationState == .background
         Log.activity.notice("Publish \(label, privacy: .public) paused=\(state.pausedRemaining != nil) bg=\(background)")
+        #if DEBUG
+        if background { debugBackgroundPublishes += 1 }
+        #endif
         if let activity = Activity<WorkoutAttributes>.activities.first(where: { $0.attributes.sessionID == session.id }) {
             await activity.update(content)
             return
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            activityMessage = "Live Activity đang tắt. Bật Hoạt động trực tiếp cho Bấm Giờ trong Cài đặt."
+            activityMessage = "Live Activities are off. Turn them on for Bấm Giờ in Settings."
             return
         }
         guard session.remaining(at: now) <= 8 * 3600 else {
-            activityMessage = "Buổi tập dài hơn giới hạn 8 giờ của Live Activity. Bộ đếm trong app vẫn hoạt động."
+            activityMessage = "This workout is longer than the 8-hour Live Activity limit. The in-app timer still works."
             return
         }
         do {
             let attributes = WorkoutAttributes(sessionID: session.id,
-                structure: "\(session.config.reps) rep · \(session.config.sets) hiệp × \(session.config.work)s")
+                structure: "\(session.config.reps) reps · \(session.config.sets) sets × \(session.config.work)s")
             _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
             activityMessage = nil
         } catch {
-            activityMessage = "Không thể mở Live Activity: \(error.localizedDescription)"
+            activityMessage = "Couldn’t start the Live Activity: \(error.localizedDescription)"
         }
     }
 }

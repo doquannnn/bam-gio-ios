@@ -8,10 +8,10 @@ let config = WorkoutConfig()
 check(config.phases.count == 24, "Default schedule includes prep, sets and rests")
 check(config.phases.last!.end == 625, "Default duration matches web schedule")
 var session = WorkoutSession(config: config, now: epoch)
-check(session.phase(at: epoch.addingTimeInterval(10))?.title == "Tập", "Exact boundary enters next phase")
+check(session.phase(at: epoch.addingTimeInterval(10))?.kind == .work, "Exact boundary enters next phase")
 check(session.elapsed(at: epoch.addingTimeInterval(500)) == 500, "No ticks needed while suspended")
 session.pause(at: epoch.addingTimeInterval(42))
-check(session.phase(at: epoch.addingTimeInterval(100))?.title == "Nghỉ giữa hiệp", "Pause synchronizes phase")
+check(session.phase(at: epoch.addingTimeInterval(100))?.kind == .restSet, "Pause synchronizes phase")
 check(session.elapsed(at: epoch.addingTimeInterval(100)) == 42, "Pause freezes time")
 session.resume(at: epoch.addingTimeInterval(100))
 check(session.elapsed(at: epoch.addingTimeInterval(110)) == 52, "Resume excludes pause duration")
@@ -53,7 +53,7 @@ check(workoutTime(3601) == "1:00:01", "Hour display")
 
 let liveSession = WorkoutSession(config: config, now: epoch)
 let prepDisplay = liveSession.phaseDisplay(at: epoch.addingTimeInterval(9))!
-check(prepDisplay.title == "Chuẩn bị" && prepDisplay.end == epoch.addingTimeInterval(10), "Prep has its own deadline")
+check(prepDisplay.kind == .prep && prepDisplay.end == epoch.addingTimeInterval(10), "Prep has its own deadline")
 let workDisplay = liveSession.phaseDisplay(at: epoch.addingTimeInterval(10))!
 check(workDisplay.rep == 1 && workDisplay.set == 1 && workDisplay.end == epoch.addingTimeInterval(40), "First work phase countdown excludes rest")
 check(workDisplay.end == liveSession.phaseDisplay(at: epoch.addingTimeInterval(15))!.end, "Timer deadline is stable across ticks")
@@ -62,7 +62,7 @@ check(restDisplay.isRest && restDisplay.end == epoch.addingTimeInterval(55), "Re
 let nextSet = liveSession.phaseDisplay(at: epoch.addingTimeInterval(55))!
 check(nextSet.rep == 1 && nextSet.set == 2, "Next set increments on exact boundary")
 let repRest = liveSession.phaseDisplay(at: epoch.addingTimeInterval(175))!
-check(repRest.title == "Nghỉ giữa rep" && repRest.rep == 1 && repRest.set == 4, "Between-rep rest retains completed rep")
+check(repRest.kind == .restRep && repRest.rep == 1 && repRest.set == 4, "Between-rep rest retains completed rep")
 let nextRep = liveSession.phaseDisplay(at: epoch.addingTimeInterval(235))!
 check(nextRep.rep == 2 && nextRep.set == 1 && nextRep.end == epoch.addingTimeInterval(265), "New rep resets set number")
 var frozen = liveSession
@@ -77,19 +77,24 @@ let payload = try JSONEncoder().encode(nextRep)
 check(payload.count < 1024, "Phase payload remains far below ActivityKit budget")
 let decodedPhase = try JSONDecoder().decode(WorkoutPhaseDisplay.self, from: payload)
 check(decodedPhase == nextRep, "Phase payload round trip")
-// Giao diện app theo PWA theme.js: pha nghỉ hiển thị hiệp sắp tập, khớp dòng "Tiếp theo".
+// Giao diện app theo PWA theme.js: pha nghỉ hiển thị hiệp sắp tập, khớp dòng "Next".
 let uiPhases = config.phases
 let restSetPhase = uiPhases.first { $0.kind == .restSet }!
-check(config.repSetDescription(for: restSetPhase, in: uiPhases) == "Rep 1/3 · Hiệp 2/4", "Rest shows upcoming set")
-check(uiPhases.nextDescription(after: restSetPhase) == "Tập · Rep 1 · Hiệp 2", "Next line after set rest")
+check(config.repSetDescription(for: restSetPhase, in: uiPhases) == "Rep 1/3 · Set 2/4", "Rest shows upcoming set")
+check(uiPhases.nextDescription(after: restSetPhase) == "Work · Rep 1 · Set 2", "Next line after set rest")
 let restRepPhase = uiPhases.first { $0.kind == .restRep }!
-check(config.repSetDescription(for: restRepPhase, in: uiPhases) == "Rep 2/3 · Hiệp 1/4", "Rep rest shows upcoming rep")
-check(uiPhases.nextDescription(after: uiPhases[0]) == "Tập · Rep 1 · Hiệp 1", "Prep leads to first set")
-check(uiPhases.nextDescription(after: uiPhases.last!) == "Kết thúc buổi tập", "Last phase ends workout")
+check(config.repSetDescription(for: restRepPhase, in: uiPhases) == "Rep 2/3 · Set 1/4", "Rep rest shows upcoming rep")
+check(uiPhases.nextDescription(after: uiPhases[0]) == "Work · Rep 1 · Set 1", "Prep leads to first set")
+check(uiPhases.nextDescription(after: uiPhases.last!) == "End of workout", "Last phase ends workout")
 let workBeforeRest = uiPhases[1]
-check(workBeforeRest.kind == .work && uiPhases.nextDescription(after: workBeforeRest) == "Nghỉ giữa hiệp", "Work leads to rest label")
+check(workBeforeRest.kind == .work && uiPhases.nextDescription(after: workBeforeRest) == "Rest Between Sets", "Work leads to rest label")
 check(WorkoutPhaseKind.allCases.allSatisfy { WorkoutPhaseKind(title: $0.title) == $0 }, "Phase kind round-trips title")
+check(WorkoutPhaseKind(title: "Chuẩn bị") == .prep && WorkoutPhaseKind(title: "Nghỉ giữa hiệp") == .restSet
+      && WorkoutPhaseKind(title: "Nghỉ giữa rep") == .restRep && WorkoutPhaseKind(title: "Tập") == .work,
+      "Legacy Vietnamese Live Activity payloads still decode")
+check(nextRep.position == "Rep 2/3 · Set 1/4" && nextRep.compactPosition == "R2 S1", "Live Activity position labels")
+check(WorkoutConfig(reps: 1, sets: 1, work: 20).structureDescription == "Each rep has 1 set × 20s.", "Singular set wording")
 check(WorkoutConfig(restRep: 30).phases.last!.end == 565, "Design sample totals 9:25")
-check(config.structureDescription == "Mỗi rep gồm 4 hiệp × 30s, nghỉ 15s giữa các hiệp. Hết một rep nghỉ 60s rồi sang rep tiếp theo.", "Structure note matches PWA")
+check(config.structureDescription == "Each rep has 4 sets × 30s, 15s rest between sets. After each rep, rest 60s before the next one.", "Structure note matches PWA")
 check(config.totalSets == 12, "Total sets")
 print("Native workout tests passed")

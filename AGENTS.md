@@ -19,7 +19,12 @@ và trỏ về tài liệu này.
 - Chỉ xin quyền HealthKit cần thiết để ghi Buổi tập. Không đọc dữ liệu sức khoẻ.
 - Giữ iOS-only behavior trong native app; không giả định tùy chọn PWA có cùng
   ngữ nghĩa trên iOS.
-- Chuỗi giao diện viết tiếng Việt. Giữ accessibility labels và hỗ trợ cỡ chữ lớn.
+- Chuỗi giao diện (kể cả Live Activity, thông báo lỗi, Info.plist) viết tiếng Anh;
+  tên app "Bấm Giờ" giữ nguyên. Comment/tài liệu vẫn tiếng Việt. Giữ accessibility
+  labels và hỗ trợ cỡ chữ lớn.
+- Khi buổi tập chạy, audio engine + vòng lặp im lặng phải chạy liên tục (kể cả âm
+  lượng tích = 0) để app còn được chạy nền và đổi pha trên Island; đổi pha chỉ lên
+  lịch lại tiếng tích, không dừng/khởi động lại engine.
 - Không cài thư viện ngoài để build hoặc test.
 
 ## Design system

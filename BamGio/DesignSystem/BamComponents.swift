@@ -238,7 +238,7 @@ struct BamNumberStepper<Field: Hashable>: View {
                 .buttonStyle(BamIconButtonStyle())
                 .buttonRepeatBehavior(.enabled)
                 .disabled(value <= range.lowerBound)
-                .accessibilityLabel("Giảm \(title)")
+                .accessibilityLabel("Decrease \(title)")
             TextField(title, text: $draft)
                 .focused(focus, equals: field)
                 .keyboardType(.numberPad)
@@ -261,7 +261,7 @@ struct BamNumberStepper<Field: Hashable>: View {
                 .buttonStyle(BamIconButtonStyle())
                 .buttonRepeatBehavior(.enabled)
                 .disabled(value >= range.upperBound)
-                .accessibilityLabel("Tăng \(title)")
+                .accessibilityLabel("Increase \(title)")
         }
         .sensoryFeedback(.selection, trigger: value)
         .onAppear { draft = String(value) }
@@ -271,6 +271,11 @@ struct BamNumberStepper<Field: Hashable>: View {
         .onChange(of: draft) { _, newValue in
             let digits = String(newValue.filter(\.isNumber).prefix(4))
             if digits != newValue { draft = digits }
+            // Ghi ngay số hợp lệ đang gõ: bấm Bắt đầu không làm ô mất focus trước khi
+            // đọc cấu hình, nên đợi blur sẽ bỏ mất giá trị vừa nhập.
+            if isFocused, let number = Int(digits), range.contains(number), number != value {
+                value = number
+            }
         }
         .onChange(of: isFocused) { _, focused in
             if !focused { commit() }
@@ -417,7 +422,7 @@ struct BamPhaseLegend: View {
         .bamFont(.caption)
         .foregroundStyle(BamColor.textSecondary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Chú giải: Chuẩn bị, Tập, Nghỉ hiệp, Nghỉ rep")
+        .accessibilityLabel("Legend: " + WorkoutPhaseKind.allCases.map(\.shortTitle).joined(separator: ", "))
     }
 }
 
