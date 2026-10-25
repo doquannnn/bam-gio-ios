@@ -38,7 +38,10 @@ struct WorkoutView: View {
                 }
             }
             .onChange(of: snapshot.isDone) { _, done in
-                if done { onFinished() }
+                guard done else { return }
+                // Buổi tập tự hết và đã lưu: hộp hỏi lưu/không lưu không còn ý nghĩa.
+                confirmEnd = false
+                onFinished()
             }
             .onChange(of: snapshot.announcement) { _, text in
                 // Chỉ đọc khi đổi pha/trạng thái, không đọc từng giây.

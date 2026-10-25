@@ -238,7 +238,10 @@ final class BamGioUITests: XCTestCase {
         if app.buttons["End"].exists {
             app.buttons["End"].tap()
             let confirm = app.buttons["End Without Saving"]
-            if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+            if confirm.waitForExistence(timeout: 3) {
+                XCTAssertTrue(app.buttons["End and Save to Health"].exists, "End should offer saving to Health")
+                confirm.tap()
+            }
         } else if app.buttons["Settings"].exists {
             app.buttons["Settings"].tap()
         }
