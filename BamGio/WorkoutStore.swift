@@ -196,12 +196,14 @@ final class WorkoutStore: ObservableObject {
         await synchronize()
     }
 
-    func reset() async {
+    /// Kết thúc buổi tập. Bấm Kết thúc giữa buổi thì người dùng chọn có lưu vào Sức khỏe
+    /// không; sau khi hoàn thành, `synchronize()` đã lưu nên phiên HealthKit không còn.
+    func reset(saveToHealth: Bool = true) async {
         guard !updating else { return }
         updating = true
         audioRefreshTask?.cancel()
         countdownAudio.stop()
-        do { try await health.finish(at: Date(), save: savesToHealth) }
+        do { try await health.finish(at: Date(), save: saveToHealth && savesToHealth) }
         catch { healthMessage = "Couldn’t save the workout: \(error.localizedDescription)" }
         session = nil
         updating = false

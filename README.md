@@ -29,7 +29,8 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
   khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
 - Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
   thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
-  tập thể lực (`functionalStrengthTraining`) khi hoàn thành hoặc bấm kết thúc.
+  tập thể lực (`functionalStrengthTraining`) khi hoàn thành. Bấm **End** giữa buổi
+  thì hộp xác nhận cho chọn lưu vào Sức khỏe hoặc kết thúc không lưu.
 - Nếu từ chối quyền, không bắt đầu phiên; app hiển thị lý do. Bản mới cần iOS 26+.
 - Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.

@@ -110,7 +110,7 @@ Hợp đồng component:
 
 ## Khác biệt có chủ đích so với PWA
 
-- **Kết thúc** (có xác nhận, lưu vào Sức khỏe) thay cho **Đặt lại**. Không có nút
+- **Kết thúc** (có xác nhận, chọn lưu vào Sức khỏe hoặc không lưu) thay cho **Đặt lại**. Không có nút
   quay về Cài đặt khi đang tập vì phiên HealthKit đang chạy.
 - Nhãn trạng thái phiên (đang chạy/tạm dừng) thay cho nhãn giữ sáng màn hình.
 - Thiết bị: thanh âm lượng tiếng tích, công tắc "Keep screen on" (giữ sáng khi đang

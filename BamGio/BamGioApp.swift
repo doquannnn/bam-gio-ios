@@ -47,7 +47,7 @@ struct ContentView: View {
                         isBusy: store.updating,
                         onTogglePause: { Task { await store.togglePause() } },
                         onSkip: { Task { await store.skip() } },
-                        onEnd: { Task { await store.reset() } },
+                        onEnd: { save in Task { await store.reset(saveToHealth: save) } },
                         onRestart: { Task { await store.reset(); await store.start() } },
                         onSettings: { Task { await store.reset() } },
                         onFinished: { Task { await store.synchronize() } }
