@@ -28,25 +28,28 @@ chụp từ `.xcresult`. Toàn bộ nằm trong driver
 zsh .claude/skills/run-bam-gio-ios/drive.sh logic    # test logic Swift (~4 s) -> "Native workout tests passed"
 zsh .claude/skills/run-bam-gio-ios/drive.sh build    # biên dịch app + extension, không ký -> "BUILD OK"
 zsh .claude/skills/run-bam-gio-ios/drive.sh device   # in UDID iPhone
-zsh .claude/skills/run-bam-gio-ios/drive.sh prep     # ký + build-for-testing cho iPhone -> "PREP OK (<udid>)"
-zsh .claude/skills/run-bam-gio-ios/drive.sh ui       # chạy luồng UI mặc định trên iPhone + xuất ảnh
+zsh .claude/skills/run-bam-gio-ios/drive.sh prep     # ký + build-for-testing cho iPhone -> "PREP OK (<udid>)" / "PREP FAILED"
+zsh .claude/skills/run-bam-gio-ios/drive.sh ui       # prep + chạy luồng UI mặc định trên iPhone + xuất ảnh
 ```
 
 `ui [tênTest]` chạy một test trong `BamGioUITests/BamGioUITests.swift`
 (mặc định `testTypedValuesApplyWhenStartingImmediately`: gõ Reps/Sets/Work, bấm
 Start, chụp màn hình bộ đếm). In ra đường dẫn ảnh, ví dụ
-`/tmp/bamgio-shots/typed-values-started.png` — **mở ảnh bằng Read để xem**.
-Log đầy đủ: `/tmp/bamgio-run.log`, kết quả: `/tmp/bamgio-run.xcresult`. Driver
-trả về mã thoát của `xcodebuild`; dòng `** TEST EXECUTE SUCCEEDED **` là kết quả đạt.
+`/tmp/bamgio/shots/typed-values-started.png` — **mở ảnh bằng Read để xem**.
+Log đầy đủ: `/tmp/bamgio/run.log`, kết quả: `/tmp/bamgio/run.xcresult`. Driver
+trả về mã thoát của `xcodebuild` (in `exit: N`); dòng `** TEST EXECUTE SUCCEEDED **`
+là kết quả đạt. Nhiều phiên/worktree chạy cùng lúc: đặt `BAMGIO_OUT=<thư mục riêng>`
+(mặc định `/tmp/bamgio`) để không ghi đè ảnh/log của nhau.
 
-Sau khi sửa code: chạy lại `prep` rồi `ui` (`ui` không tự build lại nếu đã có
-`.xctestrun`).
+`ui` luôn chạy `prep` trước (build tăng dần), nên luôn test đúng code hiện tại; build
+lỗi thì dừng với `PREP FAILED`. Lần đầu với `BAMGIO_OUT` mới build lạnh, `ui` mất ~2,5 phút.
 
 Test khác có sẵn: `testKeepScreenOnFollowsWorkoutState` (~1 phút),
 `testIslandKeepsAdvancingForThreeMinutesAtHome` (~3,5 phút, đọc nhãn Island trên
 SpringBoard), `testIslandRecoversAfterSiriInterruption`. Muốn chụp màn hình khác:
 thêm một `func test…()` trong `BamGioUITests.swift` dùng helper
-`setField`/`configure` và `attachScreenshot("tên")`, rồi `prep` + `ui test…`.
+`setField`/`configure` và `attachScreenshot("tên")`, rồi `ui test…`. Ảnh lưu thành `<tên>.png`; tên trùng
+thì giữ tên UUID gốc.
 Phần tử ẩn `debug.idleTimer`, `debug.bgPublishes`, `debug.audioRestarts` (đọc
 bằng `probe`) chỉ có khi app mở với `-uiTesting`.
 
