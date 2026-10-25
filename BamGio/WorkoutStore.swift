@@ -198,7 +198,7 @@ final class WorkoutStore: ObservableObject {
 
     /// Kết thúc buổi tập. Bấm Kết thúc giữa buổi thì người dùng chọn có lưu vào Sức khỏe
     /// không; sau khi hoàn thành, `synchronize()` đã lưu nên phiên HealthKit không còn.
-    func reset(saveToHealth: Bool = true) async {
+    func reset(saveToHealth: Bool) async {
         guard !updating else { return }
         updating = true
         audioRefreshTask?.cancel()

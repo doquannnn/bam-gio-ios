@@ -48,8 +48,8 @@ struct ContentView: View {
                         onTogglePause: { Task { await store.togglePause() } },
                         onSkip: { Task { await store.skip() } },
                         onEnd: { save in Task { await store.reset(saveToHealth: save) } },
-                        onRestart: { Task { await store.reset(); await store.start() } },
-                        onSettings: { Task { await store.reset() } },
+                        onRestart: { Task { await store.reset(saveToHealth: true); await store.start() } },
+                        onSettings: { Task { await store.reset(saveToHealth: true) } },
                         onFinished: { Task { await store.synchronize() } }
                     )
                 } else {
