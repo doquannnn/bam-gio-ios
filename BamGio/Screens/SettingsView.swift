@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Binding var config: WorkoutConfig
     @Binding var tickVolume: Float
     @Binding var keepScreenAwake: Bool
+    @Binding var saveToHealth: Bool
     var notices: [WorkoutNotice] = []
     var isBusy = false
     let onStart: () -> Void
@@ -101,14 +102,15 @@ struct SettingsView: View {
     private var deviceGroup: some View {
         BamGroup(title: "Device") {
             TickVolumeRow(volume: $tickVolume)
-            KeepScreenAwakeRow(isOn: $keepScreenAwake)
-            BamFieldRow(title: "Workout tracking", hint: "Saved to Health; only asks to write Workouts.") {
-                Image(systemName: "heart.text.clipboard")
-                    .font(.system(size: BamIconSize.field))
-                    .foregroundStyle(BamColor.textSecondary)
-                    .frame(width: BamLayout.minTarget, height: BamLayout.minTarget)
-                    .accessibilityHidden(true)
-            }
+            // `#wakeToggle` của PWA: chỉ có hiệu lực khi app đang mở; ở Home hoặc app
+            // khác, máy khoá theo cài đặt Khoá tự động.
+            toggleRow("Keep screen on", hint: "While a workout runs with the app open",
+                      label: "Keep screen on during workouts", isOn: $keepScreenAwake)
+            // Tắt vẫn xin quyền ghi Workouts: phiên HealthKit giữ app chạy nền khi khoá máy.
+            toggleRow("Save to Health",
+                      hint: saveToHealth ? "Saves each workout; only asks to write Workouts."
+                                         : "Not saved. Still asks to write Workouts so tracking works while locked.",
+                      label: "Save workouts to Health", isOn: $saveToHealth)
         }
     }
 
@@ -135,6 +137,15 @@ struct SettingsView: View {
                 .foregroundStyle(BamColor.textSecondary)
         }
         .padding(.top, BamSpace.s6)
+    }
+
+    private func toggleRow(_ title: String, hint: String, label: String, isOn: Binding<Bool>) -> some View {
+        BamFieldRow(title: title, hint: hint) {
+            Toggle(label, isOn: isOn)
+                .labelsHidden()
+                .tint(BamColor.action)
+                .frame(minWidth: BamLayout.minTarget, minHeight: BamLayout.minTarget)
+        }
     }
 
     private func stepperRow(_ field: SettingField) -> some View {
@@ -224,21 +235,6 @@ struct TickMuteButton: View {
     }
 }
 
-/// Công tắc giữ màn hình sáng khi đang tập (`#wakeToggle` của PWA). Chỉ có hiệu lực
-/// khi app đang mở; ở Home hoặc app khác, máy khoá theo cài đặt Khoá tự động.
-struct KeepScreenAwakeRow: View {
-    @Binding var isOn: Bool
-
-    var body: some View {
-        BamFieldRow(title: "Keep screen on", hint: "While a workout runs with the app open") {
-            Toggle("Keep screen on during workouts", isOn: $isOn)
-                .labelsHidden()
-                .tint(BamColor.action)
-                .frame(minWidth: BamLayout.minTarget, minHeight: BamLayout.minTarget)
-        }
-    }
-}
-
 /// Thanh âm lượng tiếng tích 3 giây cuối mỗi pha.
 struct TickVolumeRow: View {
     @Binding var volume: Float
@@ -263,14 +259,16 @@ struct TickVolumeRow: View {
     @Previewable @State var config = WorkoutConfig(restRep: 30)
     @Previewable @State var volume: Float = 0.45
     @Previewable @State var awake = true
-    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake) {}
+    @Previewable @State var health = true
+    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health) {}
 }
 
 #Preview("Cài đặt · 320", traits: .fixedLayout(width: 320, height: 640)) {
     @Previewable @State var config = WorkoutConfig(restRep: 30)
     @Previewable @State var volume: Float = 0
     @Previewable @State var awake = false
-    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake,
+    @Previewable @State var health = false
+    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health,
                  notices: [WorkoutNotice(message: "Health permission to write Workouts is missing.", systemImage: "heart.text.clipboard")]) {}
 }
 
@@ -278,6 +276,7 @@ struct TickVolumeRow: View {
     @Previewable @State var config = WorkoutConfig(restRep: 30)
     @Previewable @State var volume: Float = 0.45
     @Previewable @State var awake = true
-    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake) {}
+    @Previewable @State var health = true
+    SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health) {}
         .environment(\.dynamicTypeSize, .accessibility3)
 }

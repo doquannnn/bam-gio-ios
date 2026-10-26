@@ -36,6 +36,11 @@ final class WorkoutStore: ObservableObject {
             updateIdleTimer()
         }
     }
+    /// Tắt thì phiên HealthKit vẫn chạy để giữ app chạy nền, nhưng kết thúc bằng
+    /// discard nên không ghi gì vào Sức khoẻ. Đọc lúc kết thúc buổi tập.
+    @Published var saveToHealth: Bool {
+        didSet { defaults.set(saveToHealth, forKey: "native.saveToHealth.v1") }
+    }
     @Published private(set) var session: WorkoutSession?
     @Published var activityMessage: String?
     @Published var healthMessage: String?
@@ -64,25 +69,29 @@ final class WorkoutStore: ObservableObject {
     @Published private(set) var debugAudioRestarts = 0
     #endif
 
-    /// Test UI không ghi buổi tập rác vào Sức khoẻ.
-    private var savesToHealth: Bool {
+    /// Buổi tập có được lưu vào Sức khoẻ không. Test UI không ghi buổi tập rác.
+    var shouldSaveWorkout: Bool {
         #if DEBUG
-        return !Self.isUITesting
-        #else
-        return true
+        if Self.isUITesting { return false }
         #endif
+        return saveToHealth
     }
+
+    #if DEBUG
+    /// Test UI chạy trên iPhone thật của người dùng: kho riêng để không đụng cài đặt/
+    /// phiên thật; `-uiTestReset` xoá cả kho đó.
+    static func uiTestDefaults() -> UserDefaults {
+        let suite = "com.doquan.bamgio.native.uiTesting"
+        let defaults = UserDefaults(suiteName: suite)!
+        if ProcessInfo.processInfo.arguments.contains("-uiTestReset") {
+            defaults.removePersistentDomain(forName: suite)
+        }
+        return defaults
+    }
+    #endif
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        #if DEBUG
-        if Self.isUITesting, ProcessInfo.processInfo.arguments.contains("-uiTestReset") {
-            for key in ["native.config.v1", "native.session.v1", "native.countdownTickVolume.v1",
-                        "native.keepScreenAwake.v1"] {
-                defaults.removeObject(forKey: key)
-            }
-        }
-        #endif
         config = defaults.data(forKey: "native.config.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutConfig.self, from: $0) }?.normalized ?? WorkoutConfig()
         if defaults.object(forKey: "native.countdownTickVolume.v1") != nil {
@@ -93,6 +102,7 @@ final class WorkoutStore: ObservableObject {
                 defaults.bool(forKey: "native.countdownTicks.v1") ? 0.45 : 0
         }
         keepScreenAwake = defaults.object(forKey: "native.keepScreenAwake.v1") as? Bool ?? true
+        saveToHealth = defaults.object(forKey: "native.saveToHealth.v1") as? Bool ?? true
         session = defaults.data(forKey: "native.session.v1")
             .flatMap { try? JSONDecoder().decode(WorkoutSession.self, from: $0) }
         countdownAudio.onNeedsRestart = { [weak self] in
@@ -127,12 +137,17 @@ final class WorkoutStore: ObservableObject {
             restored = true
             updating = true
             do {
-                let recovered = try await health.recover()
+                let recovered = try await recoverHealthSession()
                 if recovered, let session, session.remaining(at: Date()) > 0 {
                     if session.startedAt == nil { health.pause() }
                     else { health.resume() }
                     healthMessage = nil
+                } else if recovered, let finished = session?.finishDate {
+                    // Hết giờ khi app không chạy: lưu/huỷ theo công tắc, kết thúc đúng lúc hết giờ.
+                    healthMessage = nil
+                    await finishHealthWorkout(at: finished, completed: true)
                 } else if recovered {
+                    // Phiên không còn buổi tập đã lưu đi kèm: huỷ.
                     try await health.finish(at: Date(), save: false)
                     healthMessage = nil
                 } else if session?.startedAt != nil, (session?.remaining(at: Date()) ?? 0) > 0 {
@@ -140,12 +155,21 @@ final class WorkoutStore: ObservableObject {
                     healthMessage = "Tap Resume to restart background tracking for your saved workout."
                 }
             } catch {
-                session?.pause(at: Date())
+                // Buổi tập đã hết giờ thì không tạm dừng, để lần khôi phục sau còn `finishDate`.
+                if (session?.remaining(at: Date()) ?? 0) > 0 { session?.pause(at: Date()) }
                 healthMessage = "Couldn’t restore the background workout: \(error.localizedDescription)"
             }
             updating = false
         }
         await synchronize()
+    }
+
+    /// Test UI không nhận (rồi huỷ) phiên HealthKit của buổi tập thật đang chạy.
+    private func recoverHealthSession() async throws -> Bool {
+        #if DEBUG
+        if Self.isUITesting { return false }
+        #endif
+        return try await health.recover()
     }
 
     func start() async {
@@ -201,11 +225,23 @@ final class WorkoutStore: ObservableObject {
         updating = true
         audioRefreshTask?.cancel()
         countdownAudio.stop()
-        do { try await health.finish(at: Date(), save: savesToHealth) }
-        catch { healthMessage = "Couldn’t save the workout: \(error.localizedDescription)" }
+        await finishHealthWorkout(at: Date(), completed: false)
         session = nil
         updating = false
         await synchronize()
+    }
+
+    /// Kết thúc phiên HealthKit: lưu hoặc huỷ theo `shouldSaveWorkout`. `completed` (hết
+    /// giờ, khác bấm Kết thúc) chỉ đổi lời báo lỗi.
+    private func finishHealthWorkout(at date: Date, completed: Bool) async {
+        let saving = shouldSaveWorkout
+        do { try await health.finish(at: date, save: saving) }
+        catch {
+            let reason = error.localizedDescription
+            healthMessage = !saving ? "Couldn’t end the background workout: \(reason)"
+                : completed ? "Workout finished but couldn’t be saved to Health: \(reason)"
+                : "Couldn’t save the workout: \(reason)"
+        }
     }
 
     private func configureTimer() {
@@ -293,8 +329,8 @@ final class WorkoutStore: ObservableObject {
         lastPublishedPhase = session?.phase(at: now)
         if let session, session.remaining(at: now) <= 0 {
             countdownAudio.stop()
-            do { try await health.finish(at: now, save: savesToHealth) }
-            catch { healthMessage = "Workout finished but couldn’t be saved to Health: \(error.localizedDescription)" }
+            // App có thể bị treo qua lúc hết giờ: kết thúc đúng lúc hết giờ, không phải lúc mở lại.
+            await finishHealthWorkout(at: session.finishDate ?? now, completed: true)
         }
         for activity in Activity<WorkoutAttributes>.activities {
             if activity.attributes.sessionID != session?.id || (session?.remaining(at: now) ?? 0) <= 0 {

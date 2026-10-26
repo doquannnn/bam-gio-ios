@@ -5,7 +5,12 @@ import SwiftUI
 /// nên việc khôi phục phải chạy từ lúc launch chứ không đợi `.task` của view.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let store = WorkoutStore()
+    let store: WorkoutStore = {
+        #if DEBUG
+        if WorkoutStore.isUITesting { return WorkoutStore(defaults: WorkoutStore.uiTestDefaults()) }
+        #endif
+        return WorkoutStore()
+    }()
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -45,6 +50,7 @@ struct ContentView: View {
                         tickVolume: $store.countdownTickVolume,
                         notices: notices,
                         isBusy: store.updating,
+                        savesWorkout: store.shouldSaveWorkout,
                         onTogglePause: { Task { await store.togglePause() } },
                         onSkip: { Task { await store.skip() } },
                         onEnd: { Task { await store.reset() } },
@@ -57,6 +63,7 @@ struct ContentView: View {
                         config: $store.config,
                         tickVolume: $store.countdownTickVolume,
                         keepScreenAwake: $store.keepScreenAwake,
+                        saveToHealth: $store.saveToHealth,
                         notices: notices,
                         isBusy: store.updating,
                         onStart: { Task { await store.start() } }

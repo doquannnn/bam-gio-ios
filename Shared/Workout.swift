@@ -174,6 +174,8 @@ struct WorkoutSession: Codable, Equatable {
         return config.phases.first { elapsed < $0.end }
     }
     func endDate(at now: Date) -> Date { now.addingTimeInterval(remaining(at: now)) }
+    /// Lúc buổi tập đang chạy hết giờ, kể cả khi đã qua; nil khi đang tạm dừng.
+    var finishDate: Date? { startedAt.map { $0.addingTimeInterval(total - accumulated) } }
     mutating func pause(at now: Date) {
         accumulated = elapsed(at: now)
         startedAt = nil
