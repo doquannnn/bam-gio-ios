@@ -25,6 +25,10 @@ check(session.startedAt == nil && session.accumulated == 85, "Skip while paused 
 session.resume(at: epoch.addingTimeInterval(200))
 check(session.phase(at: epoch.addingTimeInterval(1000)) == nil, "Completion after background jump")
 check(session.remaining(at: epoch.addingTimeInterval(1000)) == 0, "Never count below zero")
+check(session.finishDate == epoch.addingTimeInterval(740), "Finish date is when time ran out, not now")
+var pausedSession = session
+pausedSession.pause(at: epoch.addingTimeInterval(300))
+check(pausedSession.finishDate == nil, "Paused workout has no finish date")
 let short = WorkoutConfig(reps: 1, sets: 1, work: 1, restSet: 0, restRep: 0, prep: 0)
 check(short.phases.count == 1 && short.phases.last!.end == 1, "Zero-length rests omitted")
 check(WorkoutConfig(reps: -1, sets: 999, work: 0).normalized.reps == 1, "Configuration clamps invalid values")

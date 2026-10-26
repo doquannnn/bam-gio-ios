@@ -110,12 +110,13 @@ Hợp đồng component:
 
 ## Khác biệt có chủ đích so với PWA
 
-- **Kết thúc** (có xác nhận, lưu vào Sức khỏe) thay cho **Đặt lại**. Không có nút
+- **Kết thúc** (có xác nhận; lưu vào Sức khỏe khi bật "Save to Health") thay cho **Đặt lại**. Không có nút
   quay về Cài đặt khi đang tập vì phiên HealthKit đang chạy.
 - Nhãn trạng thái phiên (đang chạy/tạm dừng) thay cho nhãn giữ sáng màn hình.
 - Thiết bị: thanh âm lượng tiếng tích, công tắc "Keep screen on" (giữ sáng khi đang
-  tập và app đang mở, mặc định bật) và hàng Sức khỏe; không có công tắc trộn nhạc
-  vì audio luôn `mixWithOthers`.
+  tập và app đang mở, mặc định bật) và công tắc "Save to Health" (mặc định bật; tắt
+  thì phiên HealthKit vẫn chạy để giữ app chạy nền nhưng buổi tập bị huỷ, không ghi
+  vào Sức khỏe); không có công tắc trộn nhạc vì audio luôn `mixWithOthers`.
 - Giao diện viết tiếng Anh (từ 21/10/2026); "rep" chứa nhiều "set" (hiệp) như PWA.
 - **Rep/hiệp khi nghỉ:** màn hình app theo PWA (hiển thị hiệp *sắp* tập, khớp dòng
   "Tiếp theo"). Live Activity vẫn hiển thị hiệp *vừa xong*, như test hiện có

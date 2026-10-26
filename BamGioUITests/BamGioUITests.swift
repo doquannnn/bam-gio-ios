@@ -1,7 +1,8 @@
 import XCTest
 
 /// Chạy trên iPhone thật (không dùng Simulator). App được mở với `-uiTesting`
-/// `-uiTestReset`: xoá cấu hình/phiên đã lưu, không ghi buổi tập vào Sức khoẻ và
+/// `-uiTestReset`: dùng kho cài đặt riêng của test (không đụng cài đặt/phiên thật) và
+/// xoá kho đó trước mỗi test, không ghi buổi tập vào Sức khoẻ và
 /// hiện các phần tử trợ năng ẩn `debug.*` để đọc kết quả mà UI không hiển thị.
 final class BamGioUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -66,6 +67,26 @@ final class BamGioUITests: XCTestCase {
         app.buttons["Start"].tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 8))
         XCTAssertTrue(waitForProbe("debug.idleTimer", "off"), "Toggle off: running workout must not block auto-lock")
+    }
+
+    // MARK: - Lưu vào Sức khoẻ
+
+    /// Công tắc mặc định bật và giữ lựa chọn sau khi mở lại app (không `-uiTestReset`).
+    /// Bản `-uiTesting` không ghi Sức khoẻ, nên kiểm tra việc ghi thật bằng tay.
+    func testSaveToHealthTogglePersists() throws {
+        let toggle = app.switches["Save workouts to Health"]
+        scrollTo(toggle)
+        XCTAssertEqual(toggle.value as? String, "1", "Save to Health defaults to on")
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+
+        app.terminate()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        scrollTo(toggle)
+        XCTAssertEqual(toggle.value as? String, "0", "Save to Health choice must survive relaunch")
+        attachScreenshot("save-to-health-off")
     }
 
     // MARK: - Chạy nền
@@ -237,8 +258,10 @@ final class BamGioUITests: XCTestCase {
     private func endWorkoutIfNeeded() {
         if app.buttons["End"].exists {
             app.buttons["End"].tap()
-            let confirm = app.buttons["End and Save Workout"]
-            if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+            // Bản `-uiTesting` không lưu Sức khoẻ nên nút xác nhận luôn là "End Workout".
+            let confirm = app.buttons["End Workout"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 3), "End confirmation did not appear")
+            confirm.tap()
         } else if app.buttons["Settings"].exists {
             app.buttons["Settings"].tap()
         }
