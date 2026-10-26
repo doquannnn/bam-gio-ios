@@ -29,8 +29,12 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
   khi khoá màn hình/Silent và không dừng nhạc YouTube, Apple Music đang phát.
 - Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
   thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
-  tập thể lực (`functionalStrengthTraining`) khi hoàn thành. Bấm **End** giữa buổi
-  thì hộp xác nhận cho chọn lưu vào Sức khỏe hoặc kết thúc không lưu.
+  tập thể lực (`functionalStrengthTraining`) khi hoàn thành hoặc bấm kết thúc.
+  Bấm **End** giữa buổi thì hộp xác nhận cho chọn lưu vào Sức khỏe hoặc kết thúc không lưu.
+  Công tắc **Save to Health** (mặc định bật) tắt việc lưu: phiên HealthKit vẫn chạy
+  (vẫn cần quyền ghi Buổi tập) để giữ app chạy nền khi khoá máy, nhưng kết thúc bằng
+  huỷ nên không ghi gì vào Sức khỏe; hộp xác nhận chỉ còn nút "End Workout". Công tắc chỉ nằm ở màn Cài đặt (không mở được khi đang tập), nên chỉ
+  đổi được trước khi bắt đầu buổi tập.
 - Nếu từ chối quyền, không bắt đầu phiên; app hiển thị lý do. Bản mới cần iOS 26+.
 - Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
@@ -49,7 +53,8 @@ hiện lại số rep/hiệp cũ như thể đang chạy. `staleDate` là dấu 
 không phải lời hứa iOS sẽ render đúng thời điểm đó.
 
 Nếu phiên HealthKit bị gián đoạn, app báo lỗi và tạm dừng. Khi mở lại, app thử
-khôi phục phiên HealthKit; nếu không còn phiên nền thì yêu cầu bấm Tiếp tục.
+khôi phục phiên HealthKit; nếu không còn phiên nền thì yêu cầu bấm Tiếp tục. Buổi tập
+hết giờ trong lúc app không chạy được lưu/huỷ theo Save to Health, kết thúc đúng lúc hết giờ.
 Không cam kết chạy tiếp khi người dùng force quit, tắt nguồn hoặc hệ thống chấm
 dứt phiên. Khi không còn được thực thi, app không thể tự gửi cập nhật ActivityKit.
 
@@ -83,10 +88,13 @@ xcodebuild test -project BamGio.xcodeproj -scheme BamGio \
   -allowProvisioningUpdates DEVELOPMENT_TEAM=8C9R47832Y
 ```
 
-App mở với `-uiTesting -uiTestReset` (chỉ bản Debug): xoá cấu hình/phiên đã lưu,
-**không ghi buổi tập vào Sức khỏe**, và hiện phần tử trợ năng ẩn `debug.idleTimer`,
+App mở với `-uiTesting -uiTestReset` (chỉ bản Debug): dùng kho UserDefaults riêng của
+test (`com.doquan.bamgio.native.uiTesting`, không đụng cài đặt/phiên thật) và xoá kho đó,
+không nhận phiên HealthKit đang chạy của buổi tập thật, **không ghi buổi tập vào Sức khỏe**
+(nút xác nhận luôn là "End Workout"), và hiện phần tử trợ năng ẩn `debug.idleTimer`,
 `debug.bgPublishes` (số lần cập nhật Live Activity khi ở nền), `debug.audioRestarts`.
-Các test: gõ số rồi bấm Start ngay; Keep screen on theo trạng thái buổi tập; ~3 phút
+Các test: gõ số rồi bấm Start ngay; Keep screen on theo trạng thái buổi tập; công tắc
+Save to Health giữ lựa chọn sau khi mở lại; ~3 phút
 ở Home khi tắt tiếng tích; gián đoạn bằng Siri. Không test được khoá máy bằng nút
 sườn và cuộc gọi đến.
 

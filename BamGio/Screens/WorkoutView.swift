@@ -7,6 +7,8 @@ struct WorkoutView: View {
     @Binding var tickVolume: Float
     var notices: [WorkoutNotice] = []
     var isBusy = false
+    /// Bật "Save to Health": hộp Kết thúc cho chọn lưu hoặc không; tắt: chỉ một nút "End Workout".
+    var savesWorkout = true
     let onTogglePause: () -> Void
     let onSkip: () -> Void
     /// `true`: lưu buổi tập vào Sức khỏe; `false`: bỏ, không ghi gì.
@@ -51,10 +53,16 @@ struct WorkoutView: View {
         }
         .background(BamColor.background.ignoresSafeArea())
         .confirmationDialog("End this workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
-            Button("End and Save to Health") { onEnd(true) }
-            Button("End Without Saving", role: .destructive) { onEnd(false) }
+            if savesWorkout {
+                Button("End and Save to Health") { onEnd(true) }
+                Button("End Without Saving", role: .destructive) { onEnd(false) }
+            } else {
+                Button("End Workout", role: .destructive) { onEnd(false) }
+            }
         } message: {
-            Text("Save this workout to the Health app, or end it without saving.")
+            if savesWorkout {
+                Text("Save this workout to the Health app, or end it without saving.")
+            }
         }
     }
 
