@@ -30,9 +30,10 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
 - Chỉ yêu cầu quyền **ghi Buổi tập**, không đọc nhịp tim/lịch sử sức khoẻ. Tắt
   thu thập dữ liệu cảm biến của workout data source. Buổi tập được lưu dưới loại
   tập thể lực (`functionalStrengthTraining`) khi hoàn thành hoặc bấm kết thúc.
+  Bấm **End** giữa buổi thì hộp xác nhận cho chọn lưu vào Sức khỏe hoặc kết thúc không lưu.
   Công tắc **Save to Health** (mặc định bật) tắt việc lưu: phiên HealthKit vẫn chạy
   (vẫn cần quyền ghi Buổi tập) để giữ app chạy nền khi khoá máy, nhưng kết thúc bằng
-  huỷ nên không ghi gì vào Sức khỏe; nút xác nhận đổi thành "End Workout". Công tắc chỉ nằm ở màn Cài đặt (không mở được khi đang tập), nên chỉ
+  huỷ nên không ghi gì vào Sức khỏe; hộp xác nhận chỉ còn nút "End Workout". Công tắc chỉ nằm ở màn Cài đặt (không mở được khi đang tập), nên chỉ
   đổi được trước khi bắt đầu buổi tập.
 - Nếu từ chối quyền, không bắt đầu phiên; app hiển thị lý do. Bản mới cần iOS 26+.
 - Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục

@@ -258,9 +258,10 @@ final class BamGioUITests: XCTestCase {
     private func endWorkoutIfNeeded() {
         if app.buttons["End"].exists {
             app.buttons["End"].tap()
-            // Bản `-uiTesting` không lưu Sức khoẻ nên nút xác nhận luôn là "End Workout".
+            // Bản `-uiTesting` không lưu Sức khoẻ nên chỉ có nút "End Workout", không hỏi lưu.
             let confirm = app.buttons["End Workout"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 3), "End confirmation did not appear")
+            XCTAssertFalse(app.buttons["End and Save to Health"].exists, "Save choice shown while saving is off")
             confirm.tap()
         } else if app.buttons["Settings"].exists {
             app.buttons["Settings"].tap()

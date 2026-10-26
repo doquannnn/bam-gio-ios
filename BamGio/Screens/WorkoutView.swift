@@ -7,11 +7,12 @@ struct WorkoutView: View {
     @Binding var tickVolume: Float
     var notices: [WorkoutNotice] = []
     var isBusy = false
-    /// Buổi tập có được lưu vào Sức khoẻ khi kết thúc; chỉ đổi nhãn nút xác nhận Kết thúc.
+    /// Bật "Save to Health": hộp Kết thúc cho chọn lưu hoặc không; tắt: chỉ một nút "End Workout".
     var savesWorkout = true
     let onTogglePause: () -> Void
     let onSkip: () -> Void
-    let onEnd: () -> Void
+    /// `true`: lưu buổi tập vào Sức khỏe; `false`: bỏ, không ghi gì.
+    let onEnd: (_ saveToHealth: Bool) -> Void
     let onRestart: () -> Void
     let onSettings: () -> Void
     var onFinished: () -> Void = {}
@@ -39,7 +40,10 @@ struct WorkoutView: View {
                 }
             }
             .onChange(of: snapshot.isDone) { _, done in
-                if done { onFinished() }
+                guard done else { return }
+                // Buổi tập tự hết và đã lưu: hộp hỏi lưu/không lưu không còn ý nghĩa.
+                confirmEnd = false
+                onFinished()
             }
             .onChange(of: snapshot.announcement) { _, text in
                 // Chỉ đọc khi đổi pha/trạng thái, không đọc từng giây.
@@ -49,7 +53,16 @@ struct WorkoutView: View {
         }
         .background(BamColor.background.ignoresSafeArea())
         .confirmationDialog("End this workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
-            Button(savesWorkout ? "End and Save Workout" : "End Workout", role: .destructive, action: onEnd)
+            if savesWorkout {
+                Button("End and Save to Health") { onEnd(true) }
+                Button("End Without Saving", role: .destructive) { onEnd(false) }
+            } else {
+                Button("End Workout", role: .destructive) { onEnd(false) }
+            }
+        } message: {
+            if savesWorkout {
+                Text("Save this workout to the Health app, or end it without saving.")
+            }
         }
     }
 
@@ -275,7 +288,7 @@ private struct WorkoutPreview: View {
 
     var body: some View {
         WorkoutView(session: session, tickVolume: $volume,
-                    onTogglePause: {}, onSkip: {}, onEnd: {}, onRestart: {}, onSettings: {})
+                    onTogglePause: {}, onSkip: {}, onEnd: { _ in }, onRestart: {}, onSettings: {})
     }
 }
 
