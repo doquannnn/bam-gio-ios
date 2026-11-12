@@ -40,6 +40,29 @@ final class BamGioUITests: XCTestCase {
         attachScreenshot("typed-values-started")
     }
 
+    // MARK: - Ảnh duyệt giao diện
+
+    /// Chụp các màn chính để duyệt design trên iPhone thật: Cài đặt, Đang tập, Tạm dừng.
+    func testDesignScreenshots() throws {
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        attachScreenshot("design-settings")
+        let toggle = app.switches["Save workouts to Health"]
+        scrollTo(toggle)
+        attachScreenshot("design-settings-device")
+
+        setField("Get ready", "5")
+        dismissKeyboard()
+        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 8))
+        sleep(2)
+        attachScreenshot("design-workout-prep")
+        sleep(5)
+        attachScreenshot("design-workout-work")
+        app.buttons["Pause"].tap()
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 5))
+        attachScreenshot("design-workout-paused")
+    }
+
     // MARK: - Giữ sáng màn hình
 
     func testKeepScreenOnFollowsWorkoutState() throws {

@@ -3,7 +3,8 @@ import SwiftUI
 import WidgetKit
 
 // Live Activity dùng cùng token với app (Shared/BamDesign.swift).
-// Màn hình khoá: nền sáng, màu `main` của pha. Dynamic Island luôn nền đen: dùng màu `soft`.
+// Cả màn hình khoá và Dynamic Island đều nền tối như app: chữ trắng, nhấn bằng màu `main`
+// của pha, số đếm SF Pro Rounded như số liệu của Fitness.
 
 private struct PhaseCountdown: View {
     let state: WorkoutAttributes.ContentState
@@ -49,15 +50,15 @@ private struct WorkoutProgress: View {
 
 private struct PhaseSummary: View {
     let context: ActivityViewContext<WorkoutAttributes>
-    /// Dynamic Island có nền đen cố định nên đổi sang màu `soft` và chữ trắng.
-    var onDark = false
+    /// Dynamic Island: tiêu đề chữ màu pha thay cho badge (không gian hẹp).
+    var onIsland = false
 
     private var phase: WorkoutPhaseDisplay? { context.state.phase }
     private var stale: Bool { context.isStale && context.state.pausedRemaining == nil }
     private var kind: WorkoutPhaseKind { context.state.finished ? .work : phase?.kind ?? .work }
-    private var accent: Color { onDark ? kind.colors.soft : kind.colors.main }
-    private var primaryText: Color { onDark ? .white : BamColor.text }
-    private var secondaryText: Color { onDark ? .white.opacity(0.75) : BamColor.textSecondary }
+    private var accent: Color { kind.colors.main }
+    private var primaryText: Color { BamColor.text }
+    private var secondaryText: Color { BamColor.textSecondary }
 
     private var title: String {
         if context.state.finished { return "Done!" }
@@ -85,12 +86,12 @@ private struct PhaseSummary: View {
                     if context.state.pausedRemaining != nil {
                         Label("Paused", systemImage: "pause.fill")
                             .bamFont(.smallEmphasis)
-                            .foregroundStyle(onDark ? .white : BamColor.link)
+                            .foregroundStyle(BamColor.link)
                     }
                 }
                 Spacer(minLength: BamSpace.s3)
                 PhaseCountdown(state: context.state, stale: stale)
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(primaryText)
                     .frame(width: 112, alignment: .trailing)
@@ -104,7 +105,7 @@ private struct PhaseSummary: View {
     }
 
     @ViewBuilder private var titleView: some View {
-        if onDark || stale {
+        if onIsland || stale {
             Text(title).bamFont(.fieldLabel).foregroundStyle(stale ? primaryText : accent)
         } else {
             // Màn hình khoá dùng đúng badge pha của app.
@@ -129,22 +130,22 @@ struct BamGioActivity: Widget {
         } dynamicIsland: { context in
             let stale = context.isStale && context.state.pausedRemaining == nil
             let phase = context.state.phase
-            let accent = (phase?.kind ?? .work).colors.soft
+            let accent = (phase?.kind ?? .work).colors.main
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    PhaseSummary(context: context, onDark: true).padding(.horizontal, BamSpace.s1)
+                    PhaseSummary(context: context, onIsland: true).padding(.horizontal, BamSpace.s1)
                 }
             } compactLeading: {
                 CompactLeading(context: context, stale: stale)
                     .foregroundStyle(accent)
             } compactTrailing: {
                 PhaseCountdown(state: context.state, stale: stale)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
                     .monospacedDigit().frame(width: 48).minimumScaleFactor(0.7)
                     .foregroundStyle(.white)
             } minimal: {
                 PhaseCountdown(state: context.state, stale: stale)
-                    .font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                    .font(.system(size: 10, weight: .bold, design: .rounded)).monospacedDigit()
                     .frame(width: 36).minimumScaleFactor(0.5)
                     .foregroundStyle(accent)
             }
@@ -173,7 +174,7 @@ private struct LockScreenView: View {
                     .foregroundStyle(kind.colors.main)
                     .lineLimit(1)
                 PhaseCountdown(state: context.state, stale: stale)
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(BamColor.text)
                 if !stale, !context.state.finished, let phase = context.state.phase {

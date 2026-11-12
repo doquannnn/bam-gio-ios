@@ -38,9 +38,9 @@ private struct BamCatalog: View {
 
                     BamGroup(title: "Type") {
                         VStack(alignment: .leading, spacing: BamSpace.s2) {
-                            Text("Title 28").bamFont(.title)
-                            Text("Group 21").bamFont(.group)
-                            Text("Field label 15").bamFont(.fieldLabel)
+                            Text("Title 34").bamFont(.title)
+                            Text("Group 22").bamFont(.group)
+                            Text("Field label 17").bamFont(.fieldLabel)
                             Text("Small 13").bamFont(.small)
                             Text("Caption 12").bamFont(.caption)
                             Text("9:25").bamFont(.metric).monospacedDigit()
@@ -87,7 +87,7 @@ private struct BamCatalog: View {
                                 BamStatusPill(text: "Error", systemImage: "exclamationmark.triangle", tone: .warning)
                             }
                             BamNotice(message: "Health permission to write Workouts is missing.", systemImage: "heart.text.clipboard")
-                            HStack { BamMetricCard(title: "Total time", value: "9:25"); BamMetricCard(title: "Total sets", value: "12 sets", font: .metricCompact) }
+                            HStack { BamMetricCard(title: "Total time", value: "9:25", tint: BamColor.link); BamMetricCard(title: "Total sets", value: "12 sets", font: .metricCompact, tint: WorkoutPhaseKind.restRep.colors.main) }
                             BamPhaseTimeline(phases: WorkoutConfig(restRep: 30).phases, progress: 0.3)
                             BamPhaseLegend()
                         }
@@ -97,7 +97,8 @@ private struct BamCatalog: View {
                 .padding(.vertical, BamSpace.s6)
             }
         }
-        .background(BamColor.surface)
+        .background(BamColor.background)
+        .preferredColorScheme(.dark)
     }
 
     private func swatches(_ items: [(String, Color)]) -> some View {

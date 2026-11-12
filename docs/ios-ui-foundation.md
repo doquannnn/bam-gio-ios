@@ -3,13 +3,17 @@
 Ngày kiểm tra: **07/10/2026**. Phạm vi: app SwiftUI và Live Activity, iOS 26+,
 build bằng **Xcode 27.0 (27A266a), Swift 6.4, SDK iOS 27.0**.
 
-## Hệ thiết kế: Apple iPhone Duo + Liquid Glass (12/11/2026)
+## Hệ thiết kế: Fitness tối + Liquid Glass (12/11/2026)
 
-Nguồn: Refero Styles, style **Apple iPhone Duo**
-(<https://styles.refero.design/style/a73148b9-449b-42cd-9f38-86ef694f500e>), chọn vì
-đơn giản nhất và cùng ngôn ngữ với Liquid Glass: nền trắng/xám nhạt phẳng, chữ SF Pro
-màu mực, **một** màu xanh nhấn, thẻ bo 28, nút pill, không bóng đổ, không gradient.
-Nội dung trung tính như vậy để kính của lớp điều khiển là thứ duy nhất có chiều sâu.
+Nguồn: app **Fitness** của Apple trên iOS 26 (ảnh chụp màn Summary, Fitness+,
+Sharing, What's New do người dùng cung cấp). Thay cho style "Apple iPhone Duo" sáng
+trước đó. Đặc điểm lấy sang: nền **đen tuyền**, thẻ xám đậm `#1C1C1E` phẳng bo 28,
+**một** màu nhấn lime `#A6FF00` (nút chính chữ đen, công tắc, chữ liên kết), tiêu đề
+SF Pro **đậm** (tiêu đề lớn 34 như "Summary", tiêu đề nhóm 22), số liệu **SF Pro
+Rounded** đậm và tô màu (như "298", "0:08"), vòng tiến độ dày có rãnh màu pha tối như
+vòng Move. Không bóng đổ, không gradient; kính của lớp điều khiển là thứ duy nhất có
+chiều sâu. App ép `preferredColorScheme(.dark)` để điều khiển hệ thống, bàn phím,
+hộp thoại và kính render tối.
 
 Quy tắc hai lớp:
 
@@ -21,12 +25,16 @@ Quy tắc hai lớp:
   nhuộm `action`; nút phụ dùng kính trong. Cụm nút kính đặt trong `GlassEffectContainer`.
 - Kính `interactive` tự lo hiệu ứng nhấn; Giảm chuyển động, Giảm trong suốt và Tăng
   tương phản do hệ thống xử lý, không tự vẽ lại.
-- Màu pha (Chuẩn bị/Tập/Nghỉ) là màu ngữ nghĩa, giữ nguyên; xanh `action` chỉ làm màu
-  nhuộm kính và tint công tắc/thanh trượt, chữ xanh trên nền sáng dùng `link`.
+- Màu pha: Chuẩn bị cam, Tập lime (trùng `action`, như vòng Exercise), Nghỉ hiệp xanh
+  lơ, Nghỉ rep tím. `main` sáng dùng trên nền tối; `soft` là bản tối làm nền badge và
+  rãnh vòng. Lime `action` là màu nhuộm kính và tint công tắc/thanh trượt; chữ lime dùng `link`.
+- Chuyển động: kính `interactive` co giãn khi nhấn; nút Tạm dừng/Tiếp tục đổi biểu
+  tượng bằng `symbolEffect(.replace)`; chuyển Cài đặt ↔ Đang tập dùng lò xo
+  `BamMotion.glass`. Giảm chuyển động tắt lò xo.
 
-Chưa kiểm tra trên iPhone thật: độ rõ của kính trên nền trắng, chữ trắng trên kính
-nhuộm xanh khi Tăng tương phản/Giảm trong suốt, bố cục sau khi tăng cỡ chữ 16→17, 20→21,
-26→28. Live Activity chỉ đổi token, màn hình khoá vẫn nền trắng đặc.
+Chưa kiểm tra trên iPhone thật: độ rõ của kính tối trên nền đen, chữ đen trên kính
+nhuộm lime khi Tăng tương phản/Giảm trong suốt, bố cục với số Rounded 96pt và vòng
+dày 20pt ở màn 320pt, Live Activity nền đen trên màn hình khoá.
 
 ## Nguồn hành vi và nội dung (PWA)
 
@@ -53,7 +61,8 @@ và bề mặt nút của iOS theo hệ thiết kế ở trên.
 | Previews | `#Preview` + traits `.fixedLayout`; Xcode 27 có Resizable Canvas, override Contrast/Control Borders | Xcode 27 release notes – Previews |
 
 Chưa làm trong lần này (cần quyết định riêng): chuyển `WorkoutStore` sang
-`@Observable`, bật Swift 6 language mode / default MainActor isolation, và token tối.
+`@Observable`, bật Swift 6 language mode / default MainActor isolation, và token sáng
+(app hiện chỉ có giao diện tối).
 
 ## Bản đồ nguồn
 
@@ -71,22 +80,24 @@ Chưa làm trong lần này (cần quyết định riêng): chuyển `WorkoutSto
 
 | Nguồn | iOS |
 | --- | --- |
-| Gallery White `#FFFFFF` | `BamColor.background` |
-| Studio Mist `#F5F5F7` | `BamColor.surface` |
-| Control Gray `#E6E6E8` | `BamColor.control` / `.track` |
-| Ink `#1D1D1F` / Slate `#707070` | `BamColor.text` / `.textSecondary` |
-| Pricing Blue `#0071E3` / trắng | `BamColor.action` / `.onAction` |
-| Apple Blue `#0066CC` | `BamColor.link` (chữ xanh, pha Nghỉ hiệp) |
-| Hairline Silver `#D6D6D6` | `BamColor.border` |
-| Kính trong / kính nhuộm `action` | `BamGlass.control` / `BamGlass.action` |
+| Đen `#000000` (nền Fitness) | `BamColor.background` (mọi màn hình) |
+| Thẻ `#1C1C1E` | `BamColor.surface` (thẻ, nhóm, thẻ số liệu) |
+| Điều khiển `#2C2C2E` | `BamColor.control` / `.track` |
+| Trắng / `#8E8E93` | `BamColor.text` / `.textSecondary` (không đặt chữ phụ trên `control`) |
+| Lime `#A6FF00` / đen | `BamColor.action` / `.onAction` |
+| Lime `#A6FF00` | `BamColor.link` (chữ nhấn trên nền tối) |
+| `#38383A` | `BamColor.border` |
+| Cam `#FF9F0A`, lime, xanh lơ `#1FC6FF`, tím `#A98BFF` + bản tối | `WorkoutPhaseKind.colors.main` / `.soft` |
+| Kính tối trong / kính nhuộm lime | `BamGlass.control` / `BamGlass.action` |
 | `#97EEE3` / `#004D47` (chỉ icon app) | `BamColor.metric` / `.onMetric` |
-| PWA `--color-phase-*` / `--color-phase-*-soft` | `WorkoutPhaseKind.colors.main` / `.soft` |
 | `--space-1…8` | `BamSpace.s1…s8` |
 | `--radius-control 16` / `--radius-card 28` / `--radius-pill` | `BamRadius.control` / `.card` / `Capsule()` |
-| `--duration-press 120ms` / `--duration-state 180ms` | `BamMotion.press` / `.state` |
-| Thang chữ Apple 12/14/17/21/28; số 34, đếm ngược 96/64 semibold | `BamFont.caption`…`.title`, `.metric`, `.countdown` / `.countdownMinutes` |
+| `--duration-press 120ms` / `--duration-state 180ms`; lò xo 0.42s | `BamMotion.press` / `.state` / `.glass` |
+| Chữ 12/13/15/17; nhóm 22 bold; tiêu đề 34 bold; số Rounded 21/28/30/36, đếm ngược 96/64 bold | `BamFont.caption`…`.title`, `.metric`, `.countdown` / `.countdownMinutes` |
+| Vòng tiến độ dày 20pt | `BamLayout.ringLineWidth` |
 
-Font hệ thống SF Pro (không `.rounded`), số `monospacedDigit()`. Không cài font ngoài.
+Chữ: SF Pro cho tiêu đề và nhãn; số liệu dùng `BamFont.design = .rounded` (SF Pro
+Rounded hệ thống) kèm `monospacedDigit()`. Không cài font ngoài.
 
 `--color-status-bar` và dải tối trên status bar là cách xử lý riêng của PWA
 (`black-translucent`), **không** chuyển sang iOS.
@@ -99,12 +110,12 @@ Font hệ thống SF Pro (không `.rounded`), số `monospacedDigit()`. Không c
 | `BamGroup(title:note:)` | Nhóm có tiêu đề + thẻ trắng bo 28; tự kẻ đường giữa các hàng |
 | `BamFieldRow(title:hint:)` | Hàng nhãn/gợi ý + điều khiển; xuống dòng khi chữ trợ năng hoặc thẻ < 300pt |
 | `BamNumberStepper` | Ô số sửa trực tiếp + nút −/+ 48pt nhấn giữ; giữ bản nháp tới khi rời ô |
-| `BamMetricCard` | Thẻ số liệu trắng phẳng |
+| `BamMetricCard(tint:)` | Thẻ số liệu xám phẳng, tiêu đề đậm trắng, số Rounded tô màu |
 | `BamPillButtonStyle(.primary / .secondary)` | Nút pill kính 56pt (CTA, Tập lại, Cài đặt) |
 | `BamIconButtonStyle(diameter:surface:)` | Nút tròn biểu tượng 48/56pt; `.glass` khi nổi, `.fill` khi nằm trong thẻ |
 | `BamSessionControl` | Nút điều khiển buổi tập kèm nhãn; `isPrimary` cho nút 80pt |
 | `BamPhaseBadge`, `BamStatusPill(tone:)`, `BamNotice` | Nhãn pha, nhãn trạng thái, thông báo lỗi/quyền |
-| `BamPhaseTimeline`, `BamPhaseLegend`, `BamProgressRing` | Timeline buổi tập, chú giải, vòng tiến độ pha |
+| `BamPhaseTimeline`, `BamPhaseLegend`, `BamProgressRing(track:)` | Timeline buổi tập, chú giải, vòng tiến độ pha (rãnh màu `soft` của pha) |
 | `TickMuteButton`, `TickVolumeRow` | Âm thanh tiếng tích (riêng iOS) |
 
 Hợp đồng component:
@@ -122,23 +133,25 @@ Hợp đồng component:
 
 ## Live Activity
 
-- Màn hình khoá: nền `BamColor.background`, badge pha `main/soft`, thanh tiến độ màu pha.
-- Dynamic Island luôn có nền đen: chữ trắng, nhấn bằng màu `soft` của pha (màu `main`
-  không đủ tương phản trên nền đen).
+- Màn hình khoá: nền đen `BamColor.background`, chữ trắng, badge pha `main/soft`,
+  thanh tiến độ màu `main`, số đếm SF Pro Rounded.
+- Dynamic Island nền đen: chữ trắng, tên pha và nhấn bằng màu `main` của pha.
 - Vẫn chỉ cập nhật ActivityKit khi đổi pha hoặc khi người dùng điều khiển (xem `AGENTS.md`).
 
 ## Icon app
 
-- Icon hiện tại: phương án **Đếm ngược mint** — nền `BamColor.metric`, vòng tiến độ và
-  số `30` màu `BamColor.onMetric` (hai token này chỉ còn dùng cho icon; chưa vẽ lại icon
-  theo hệ thiết kế mới).
+- Icon hiện tại: phương án **Fitness đếm ngược** (`fitness-countdown`, 12/11/2026) —
+  nền đen `BamColor.background`, vòng dày theo kiểu vòng Activity: khúc cam (pha Chuẩn
+  bị) từ 12 giờ, khúc lime (pha Tập), phần còn lại là rãnh `soft` tối; giữa là số `30`
+  SF Pro Rounded đậm màu lime. Biến thể `fitness-play` thay số bằng nút phát cam.
 - Mọi phương án vẽ bằng SwiftUI trong `scripts/render-app-icons.swift`, chỉ dùng token
   của `Shared/BamDesign.swift`, nên đổi token thì chạy lại là icon theo. Ảnh 1024 đục
   (không kênh alpha), iOS tự bo góc.
 - `scripts/render-app-icons.sh` xuất ảnh so sánh vào `design/app-icons/`;
   `scripts/render-app-icons.sh --install <phương án>` ghi đủ cỡ vào `AppIcon.appiconset`.
-  Phương án: `phase-ring`, `mint-countdown`, `action-blue`, `timeline`, `stopwatch`, `night-ring`.
-- Chưa có biến thể tối/tô màu (dark/tinted) của iOS; hệ thống tự làm tối icon sáng.
+  Phương án: `phase-ring`, `mint-countdown`, `action-blue`, `timeline`, `stopwatch`, `night-ring`,
+  `fitness-countdown`, `fitness-play`. Các phương án cũ vẽ cho bảng màu sáng trước đây.
+- Chưa có biến thể tối/tô màu (dark/tinted) của iOS; icon đã nền đen nên chế độ tối gần như không đổi.
 
 ## Khác biệt có chủ đích so với PWA
 
@@ -161,8 +174,8 @@ Hợp đồng component:
    nhánh + SHA nguồn vào `docs/pwa-parity.md`.
 2. Tạo `BamGio/Screens/<Tên>View.swift`. View nhận giá trị + callback; `ContentView`
    (hoặc coordinator) nối với store. Logic thời gian/nghiệp vụ không nằm trong view.
-3. Dựng bằng `BamScreenContent` + component có sẵn. Nền màn hình: `surface` cho màn
-   cấu hình/danh sách (thẻ `background` bên trên), `background` cho màn tập trung.
+3. Dựng bằng `BamScreenContent` + component có sẵn. Nền màn hình luôn `background`
+   (đen); thẻ và nhóm dùng `surface`.
    Một hành động chính, đặt trong `safeAreaBar(edge: .bottom)` với `BamPillButtonStyle`,
    không thêm nền đặc cho thanh.
 4. Chỉ thêm component khi component hiện có không đáp ứng. Thêm vào `BamComponents.swift`

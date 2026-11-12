@@ -86,7 +86,8 @@ struct WorkoutView: View {
 
     private func center(_ snapshot: WorkoutSnapshot) -> some View {
         VStack(spacing: BamSpace.s6) {
-            BamProgressRing(fraction: snapshot.phaseFraction, color: snapshot.kind.colors.main) {
+            BamProgressRing(fraction: snapshot.phaseFraction, color: snapshot.kind.colors.main,
+                            track: snapshot.kind.colors.soft) {
                 if snapshot.isDone {
                     completion
                 } else {
@@ -114,7 +115,8 @@ struct WorkoutView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
-                .foregroundStyle(BamColor.text)
+                // Số tô màu pha như số liệu của Fitness; badge pha phía trên vẫn ghi tên pha.
+                .foregroundStyle(snapshot.kind.colors.main)
                 .contentTransition(.numericText(countsDown: true))
                 .accessibilityLabel("\(snapshot.countdownText) left in \(snapshot.kind.title)")
                 .accessibilityAddTraits(.updatesFrequently)
@@ -294,6 +296,7 @@ private struct WorkoutPreview: View {
     var body: some View {
         WorkoutView(session: session, tickVolume: $volume,
                     onTogglePause: {}, onSkip: {}, onEnd: { _ in }, onRestart: {}, onSettings: {})
+            .preferredColorScheme(.dark)
     }
 }
 

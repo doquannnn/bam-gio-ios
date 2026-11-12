@@ -30,7 +30,7 @@ struct SettingsView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(BamColor.surface.ignoresSafeArea())
+        .background(BamColor.background.ignoresSafeArea())
         .safeAreaBar(edge: .bottom) {
             BamScreenContent {
                 Button {
@@ -77,9 +77,12 @@ struct SettingsView: View {
             ? AnyLayout(VStackLayout(spacing: BamSpace.s3))
             : AnyLayout(HStackLayout(spacing: BamSpace.s3))
         return layout {
-            BamMetricCard(title: "Total time", value: workoutTime(config.phases.last?.end ?? 0))
-            BamMetricCard(title: "Total sets", value: config.totalSets == 1 ? "1 set" : "\(config.totalSets) sets", font: .metricCompact)
+            BamMetricCard(title: "Total time", value: workoutTime(config.phases.last?.end ?? 0),
+                          tint: BamColor.link)
+            BamMetricCard(title: "Total sets", value: config.totalSets == 1 ? "1 set" : "\(config.totalSets) sets",
+                          font: .metricCompact, tint: WorkoutPhaseKind.restRep.colors.main)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.bottom, BamSpace.s1)
     }
 
@@ -261,6 +264,7 @@ struct TickVolumeRow: View {
     @Previewable @State var awake = true
     @Previewable @State var health = true
     SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health) {}
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Cài đặt · 320", traits: .fixedLayout(width: 320, height: 640)) {
@@ -270,6 +274,7 @@ struct TickVolumeRow: View {
     @Previewable @State var health = false
     SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health,
                  notices: [WorkoutNotice(message: "Health permission to write Workouts is missing.", systemImage: "heart.text.clipboard")]) {}
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Cài đặt · chữ trợ năng") {
@@ -279,4 +284,5 @@ struct TickVolumeRow: View {
     @Previewable @State var health = true
     SettingsView(config: $config, tickVolume: $volume, keepScreenAwake: $awake, saveToHealth: $health) {}
         .environment(\.dynamicTypeSize, .accessibility3)
+        .preferredColorScheme(.dark)
 }
