@@ -37,8 +37,9 @@ và trỏ về tài liệu này.
 - Màn hình nằm trong `BamGio/Screens/`, nhận giá trị + callback, không đọc
   `WorkoutStore` trực tiếp. Mỗi trạng thái có `#Preview` ở 320/390/430pt và chữ trợ năng.
 - Vùng chạm ≥ 48pt; màu pha luôn đi kèm chữ/biểu tượng; tôn trọng Giảm chuyển động.
-- Nguồn hình ảnh là style "Apple iPhone Duo" của Refero Styles kết hợp Liquid Glass
-  iOS 26 (xem `docs/ios-ui-foundation.md`); app iOS không còn theo màu/chữ của PWA.
+- Nguồn hình ảnh là app Fitness của Apple kết hợp Liquid Glass iOS 26 (xem
+  `docs/ios-ui-foundation.md`): nền đen, thẻ xám đậm, nhấn lime chữ đen, số SF Pro
+  Rounded. App luôn chạy giao diện tối; app iOS không còn theo màu/chữ của PWA.
   Hành vi và nội dung chữ vẫn theo PWA, ghi SHA vào `docs/pwa-parity.md`.
 - Liquid Glass (`BamGlass`) chỉ dùng cho lớp điều khiển nổi: nút hành động, nút điều
   khiển buổi tập, thanh nút dưới. Thẻ, hàng, nhãn trạng thái giữ phẳng; không bóng đổ,

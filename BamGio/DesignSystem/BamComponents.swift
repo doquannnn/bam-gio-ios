@@ -94,7 +94,9 @@ struct BamSessionControl: View {
         VStack(spacing: BamSpace.s2) {
             Group {
                 if isPrimary {
-                    Button(action: action) { Image(systemName: systemImage) }
+                    Button(action: action) {
+                        Image(systemName: systemImage).contentTransition(.symbolEffect(.replace))
+                    }
                         .buttonStyle(BamPrimaryControlStyle())
                 } else {
                     Button(action: action) { Image(systemName: systemImage) }
@@ -144,7 +146,7 @@ struct BamGroup<Content: View>: View {
             }
             .padding(.horizontal, BamSpace.s4)
             .padding(.vertical, BamSpace.s1)
-            .background(BamColor.background, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
+            .background(BamColor.surface, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
         }
         .padding(.top, BamSpace.s6)
     }
@@ -182,25 +184,28 @@ struct BamFieldRow<Control: View>: View {
     }
 }
 
-/// Thẻ số liệu: thẻ trắng phẳng, số lớn màu chữ chính.
+/// Thẻ số liệu kiểu ô "Steps" của Fitness: tiêu đề đậm trắng, số Rounded lớn tô màu.
 struct BamMetricCard: View {
     let title: String
     let value: String
     var font: BamFont = .metric
+    /// Màu số liệu; mặc định trắng. Màu chỉ trang trí, tiêu đề đã nói ý nghĩa.
+    var tint: Color = BamColor.text
 
     var body: some View {
         VStack(alignment: .leading, spacing: BamSpace.s2) {
-            Text(title).bamFont(.small).foregroundStyle(BamColor.textSecondary)
+            Text(title).bamFont(.fieldLabel).foregroundStyle(BamColor.text)
             Text(value)
                 .bamFont(font)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(BamColor.text)
+                .foregroundStyle(tint)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Cao bằng thẻ bên cạnh khi đặt trong HStack có `fixedSize` dọc.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(BamSpace.s5)
-        .background(BamColor.background, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
+        .background(BamColor.surface, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -314,7 +319,7 @@ struct BamStatusPill: View {
     var body: some View {
         let colors: (foreground: Color, background: Color) = switch tone {
         case .positive: (WorkoutPhaseKind.work.colors.main, WorkoutPhaseKind.work.colors.soft)
-        case .info: (BamColor.link, WorkoutPhaseKind.restSet.colors.soft)
+        case .info: (WorkoutPhaseKind.restSet.colors.main, WorkoutPhaseKind.restSet.colors.soft)
         case .warning: (WorkoutPhaseKind.prep.colors.main, WorkoutPhaseKind.prep.colors.soft)
         }
         Label(text, systemImage: systemImage)
@@ -414,11 +419,13 @@ struct BamPhaseLegend: View {
     }
 }
 
-/// Vòng tiến độ pha (`.ring-box`). Khi chữ cỡ trợ năng, vòng đổi thành thẻ viền màu pha
+/// Vòng tiến độ pha (`.ring-box`), dày như vòng Activity của Fitness; rãnh dùng màu
+/// pha tối (`soft`). Khi chữ cỡ trợ năng, vòng đổi thành thẻ viền màu pha
 /// để chữ không đè lên vòng — giống quy tắc container `max-width: 16rem` của PWA.
 struct BamProgressRing<Content: View>: View {
     let fraction: Double
     let color: Color
+    var track: Color = BamColor.track
     @ViewBuilder var content: Content
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -434,12 +441,12 @@ struct BamProgressRing<Content: View>: View {
                 )
         } else {
             ZStack {
-                Circle().stroke(BamColor.track, lineWidth: BamLayout.ringLineWidth)
+                Circle().stroke(track, lineWidth: BamLayout.ringLineWidth)
                 Circle()
                     .trim(from: 0, to: min(1, max(0, fraction)))
                     .stroke(color, style: StrokeStyle(lineWidth: BamLayout.ringLineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                content.padding(BamSpace.s6)
+                content.padding(BamSpace.s6 + BamLayout.ringLineWidth / 2)
             }
             .padding(BamLayout.ringLineWidth / 2)
             .frame(maxWidth: BamLayout.ringMaxSize)

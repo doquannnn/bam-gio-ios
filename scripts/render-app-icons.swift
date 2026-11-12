@@ -214,6 +214,58 @@ private struct NightRingIcon: View {
     }
 }
 
+/// 7–8. Fitness tối: nền đen, vòng dày lime + cam (pha Tập + Chuẩn bị) trên rãnh màu tối
+/// như vòng Activity; giữa là số đếm Rounded lime hoặc nút phát cam.
+private struct FitnessRing: View {
+    var body: some View {
+        let work = WorkoutPhaseKind.work.colors
+        let prep = WorkoutPhaseKind.prep.colors
+        let line: CGFloat = 112
+        let size: CGFloat = 680
+        // Từ 12 giờ theo chiều kim đồng hồ: cam (Chuẩn bị) rồi lime (Tập), phần cuối để rãnh
+        // trống màu tối để vòng đọc ra là đang đếm. Khe giữa hai khúc tính cả đầu bo tròn.
+        let gap = Double((line + 30) / (.pi * size))
+        ZStack {
+            Circle().stroke(work.soft, lineWidth: line)
+            arc(from: gap / 2, to: 0.24, color: prep.main, line: line)
+            arc(from: 0.24 + gap, to: 0.74, color: work.main, line: line)
+        }
+        .frame(width: size, height: size)
+    }
+
+    private func arc(from: Double, to: Double, color: Color, line: CGFloat) -> some View {
+        Circle()
+            .trim(from: from, to: to)
+            .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
+private struct FitnessCountdownIcon: View {
+    var body: some View {
+        ZStack {
+            BamColor.background
+            FitnessRing()
+            Text("30")
+                .font(.system(size: 300, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .tracking(-10)
+                .foregroundStyle(WorkoutPhaseKind.work.colors.main)
+                .offset(x: -4)
+        }
+    }
+}
+
+private struct FitnessPlayIcon: View {
+    var body: some View {
+        ZStack {
+            BamColor.background
+            FitnessRing()
+            PlayGlyph(color: WorkoutPhaseKind.prep.colors.main, size: 230)
+        }
+    }
+}
+
 // MARK: - Xuất ảnh
 
 private let variants: [(String, AnyView)] = [
@@ -223,6 +275,8 @@ private let variants: [(String, AnyView)] = [
     ("timeline", AnyView(TimelineIcon())),
     ("stopwatch", AnyView(StopwatchIcon())),
     ("night-ring", AnyView(NightRingIcon())),
+    ("fitness-countdown", AnyView(FitnessCountdownIcon())),
+    ("fitness-play", AnyView(FitnessPlayIcon())),
 ]
 
 /// Kích thước theo `AppIcon.appiconset/Contents.json` hiện có.

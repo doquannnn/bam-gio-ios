@@ -27,8 +27,9 @@ struct BamGioApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(store: appDelegate.store)
-                // Design chỉ có bộ token sáng; giữ giao diện sáng cho tới khi có token tối.
-                .preferredColorScheme(.light)
+                // Design theo Fitness chỉ có bộ token tối: điều khiển hệ thống, bàn phím,
+                // hộp thoại và Liquid Glass phải render ở giao diện tối.
+                .preferredColorScheme(.dark)
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     Log.app.info("Scene phase \(String(describing: phase), privacy: .public)")
                     Task { await appDelegate.store.scenePhaseChanged(to: phase) }
@@ -40,6 +41,7 @@ struct BamGioApp: App {
 /// Nối WorkoutStore với hai màn hình. View không gọi HealthKit/ActivityKit trực tiếp.
 struct ContentView: View {
     @ObservedObject var store: WorkoutStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -71,6 +73,8 @@ struct ContentView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            // Chuyển Cài đặt ↔ Đang tập bằng lò xo; Giảm chuyển động thì đổi ngay.
+            .animation(reduceMotion ? nil : BamMotion.glass, value: store.session == nil)
         }
         .tint(BamColor.action)
         #if DEBUG
