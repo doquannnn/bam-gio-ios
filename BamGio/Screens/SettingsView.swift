@@ -42,8 +42,8 @@ struct SettingsView: View {
                 .buttonStyle(BamPillButtonStyle())
                 .disabled(isBusy)
             }
+            // Không nền đặc: nút kính nổi trên nội dung, hệ thống tự làm mờ mép cuộn.
             .padding(.vertical, BamSpace.s4)
-            .background(BamColor.surface.ignoresSafeArea(edges: .bottom))
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {

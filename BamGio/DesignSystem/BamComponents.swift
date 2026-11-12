@@ -21,7 +21,9 @@ struct BamScreenContent<Content: View>: View {
 
 // MARK: - Nút
 
-/// `.cta` / `.done-btn`: nút pill cao 56pt, rộng hết chỗ.
+/// Nút pill cao 56pt, rộng hết chỗ. Là lớp điều khiển nổi nên dùng Liquid Glass:
+/// `.primary` nhuộm màu hành động, `.secondary` kính trong. Kính `interactive` tự xử lý
+/// hiệu ứng nhấn và Giảm chuyển động/Giảm trong suốt của hệ thống.
 struct BamPillButtonStyle: ButtonStyle {
     enum Prominence { case primary, secondary }
     var prominence: Prominence = .primary
@@ -35,19 +37,19 @@ struct BamPillButtonStyle: ButtonStyle {
             .foregroundStyle(primary ? BamColor.onAction : BamColor.text)
             .padding(.horizontal, BamSpace.s4)
             .frame(maxWidth: .infinity, minHeight: BamLayout.controlTarget)
-            .background(
-                primary ? (configuration.isPressed ? BamColor.actionPressed : BamColor.action) : BamColor.surface,
-                in: Capsule()
-            )
             .contentShape(Capsule())
-            .bamPressEffect(configuration.isPressed)
+            .glassEffect(primary ? BamGlass.action : BamGlass.control, in: .capsule)
             .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
-/// `.icon-btn`: nút tròn chỉ có biểu tượng, đường kính 48 hoặc 56pt.
+/// Nút tròn chỉ có biểu tượng, đường kính 48 hoặc 56pt.
+/// `.glass` cho nút nổi trên nền màn hình; `.fill` cho nút nằm trong thẻ nội dung
+/// (ví dụ −/+ của ô số), nơi kính không có gì phía sau để khúc xạ.
 struct BamIconButtonStyle: ButtonStyle {
+    enum Surface { case glass, fill }
     var diameter: CGFloat = BamLayout.minTarget
+    var surface: Surface = .glass
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -55,14 +57,18 @@ struct BamIconButtonStyle: ButtonStyle {
             .font(.system(size: diameter >= BamLayout.controlTarget ? BamIconSize.control : BamIconSize.button, weight: .medium))
             .foregroundStyle(BamColor.text)
             .frame(width: diameter, height: diameter)
-            .background(BamColor.surface, in: Circle())
+            .background {
+                if surface == .fill {
+                    Circle().fill(configuration.isPressed ? BamColor.border : BamColor.control)
+                }
+            }
             .contentShape(Circle())
-            .bamPressEffect(configuration.isPressed)
+            .glassEffect(surface == .glass ? BamGlass.control : .identity, in: .circle)
             .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
-/// `#mainBtn`: nút chính 80pt màu hành động.
+/// Nút chính 80pt của buổi tập: kính nhuộm màu hành động.
 struct BamPrimaryControlStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -71,27 +77,9 @@ struct BamPrimaryControlStyle: ButtonStyle {
             .font(.system(size: BamIconSize.primaryControl, weight: .semibold))
             .foregroundStyle(BamColor.onAction)
             .frame(width: BamLayout.primaryControl, height: BamLayout.primaryControl)
-            .background(configuration.isPressed ? BamColor.actionPressed : BamColor.action, in: Circle())
             .contentShape(Circle())
-            .bamPressEffect(configuration.isPressed)
+            .glassEffect(BamGlass.action, in: .circle)
             .opacity(isEnabled ? 1 : 0.4)
-    }
-}
-
-private struct BamPressEffect: ViewModifier {
-    let isPressed: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(isPressed && !reduceMotion ? 0.98 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: BamMotion.press), value: isPressed)
-    }
-}
-
-extension View {
-    fileprivate func bamPressEffect(_ isPressed: Bool) -> some View {
-        modifier(BamPressEffect(isPressed: isPressed))
     }
 }
 
@@ -103,7 +91,7 @@ struct BamSessionControl: View {
     let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: BamSpace.s2) {
             Group {
                 if isPrimary {
                     Button(action: action) { Image(systemName: systemImage) }
@@ -194,7 +182,7 @@ struct BamFieldRow<Control: View>: View {
     }
 }
 
-/// `.metric`: thẻ số liệu mint.
+/// Thẻ số liệu: thẻ trắng phẳng, số lớn màu chữ chính.
 struct BamMetricCard: View {
     let title: String
     let value: String
@@ -202,17 +190,17 @@ struct BamMetricCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BamSpace.s2) {
-            Text(title).bamFont(.small)
+            Text(title).bamFont(.small).foregroundStyle(BamColor.textSecondary)
             Text(value)
                 .bamFont(font)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .foregroundStyle(BamColor.text)
         }
-        .foregroundStyle(BamColor.onMetric)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(BamColor.metric, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
+        .padding(BamSpace.s5)
+        .background(BamColor.background, in: RoundedRectangle(cornerRadius: BamRadius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -235,7 +223,7 @@ struct BamNumberStepper<Field: Hashable>: View {
     var body: some View {
         HStack(spacing: 6) {
             Button { change(by: -step) } label: { Image(systemName: "minus") }
-                .buttonStyle(BamIconButtonStyle())
+                .buttonStyle(BamIconButtonStyle(surface: .fill))
                 .buttonRepeatBehavior(.enabled)
                 .disabled(value <= range.lowerBound)
                 .accessibilityLabel("Decrease \(title)")
@@ -247,7 +235,7 @@ struct BamNumberStepper<Field: Hashable>: View {
                 .monospacedDigit()
                 .foregroundStyle(BamColor.text)
                 .frame(width: 64, height: BamLayout.minTarget)
-                .background(BamColor.surface, in: RoundedRectangle(cornerRadius: BamRadius.control, style: .continuous))
+                .background(BamColor.control, in: Capsule())
                 .accessibilityLabel(title)
                 .accessibilityValue("\(value)")
                 .accessibilityAdjustableAction { direction in
@@ -258,7 +246,7 @@ struct BamNumberStepper<Field: Hashable>: View {
                     }
                 }
             Button { change(by: step) } label: { Image(systemName: "plus") }
-                .buttonStyle(BamIconButtonStyle())
+                .buttonStyle(BamIconButtonStyle(surface: .fill))
                 .buttonRepeatBehavior(.enabled)
                 .disabled(value >= range.upperBound)
                 .accessibilityLabel("Increase \(title)")
@@ -325,8 +313,8 @@ struct BamStatusPill: View {
 
     var body: some View {
         let colors: (foreground: Color, background: Color) = switch tone {
-        case .positive: (BamColor.onMetric, WorkoutPhaseKind.work.colors.soft)
-        case .info: (BamColor.action, WorkoutPhaseKind.restSet.colors.soft)
+        case .positive: (WorkoutPhaseKind.work.colors.main, WorkoutPhaseKind.work.colors.soft)
+        case .info: (BamColor.link, WorkoutPhaseKind.restSet.colors.soft)
         case .warning: (WorkoutPhaseKind.prep.colors.main, WorkoutPhaseKind.prep.colors.soft)
         }
         Label(text, systemImage: systemImage)

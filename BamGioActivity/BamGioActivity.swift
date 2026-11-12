@@ -85,7 +85,7 @@ private struct PhaseSummary: View {
                     if context.state.pausedRemaining != nil {
                         Label("Paused", systemImage: "pause.fill")
                             .bamFont(.smallEmphasis)
-                            .foregroundStyle(onDark ? .white : BamColor.action)
+                            .foregroundStyle(onDark ? .white : BamColor.link)
                     }
                 }
                 Spacer(minLength: BamSpace.s3)
