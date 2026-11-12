@@ -124,7 +124,7 @@ struct WorkoutView: View {
             if snapshot.isPaused {
                 Text("Paused")
                     .bamFont(.smallEmphasis)
-                    .foregroundStyle(BamColor.action)
+                    .foregroundStyle(BamColor.link)
             }
         }
         .multilineTextAlignment(.center)
@@ -134,7 +134,7 @@ struct WorkoutView: View {
         VStack(spacing: BamSpace.s2) {
             Image(systemName: "trophy")
                 .font(.system(size: BamIconSize.badge, weight: .medium))
-                .foregroundStyle(BamColor.onMetric)
+                .foregroundStyle(WorkoutPhaseKind.work.colors.main)
                 .padding(BamSpace.s4)
                 .background(WorkoutPhaseKind.work.colors.soft,
                             in: RoundedRectangle(cornerRadius: BamRadius.badge, style: .continuous))
@@ -193,21 +193,26 @@ struct WorkoutView: View {
     }
 
     private func sessionControls(_ snapshot: WorkoutSnapshot) -> some View {
-        FlowLayout(horizontalSpacing: BamSpace.s8, verticalSpacing: BamSpace.s4) {
-            BamSessionControl(title: "End", systemImage: "stop.fill") { confirmEnd = true }
-            BamSessionControl(title: snapshot.isPaused ? "Resume" : "Pause",
-                              systemImage: snapshot.isPaused ? "play.fill" : "pause.fill",
-                              isPrimary: true, action: onTogglePause)
-            BamSessionControl(title: "Skip", systemImage: "forward.end.fill", action: onSkip)
+        // Một container để ba khối kính lấy mẫu nền chung và hoà vào nhau khi nhấn.
+        GlassEffectContainer(spacing: BamGlass.containerSpacing) {
+            FlowLayout(horizontalSpacing: BamSpace.s8, verticalSpacing: BamSpace.s4) {
+                BamSessionControl(title: "End", systemImage: "stop.fill") { confirmEnd = true }
+                BamSessionControl(title: snapshot.isPaused ? "Resume" : "Pause",
+                                  systemImage: snapshot.isPaused ? "play.fill" : "pause.fill",
+                                  isPrimary: true, action: onTogglePause)
+                BamSessionControl(title: "Skip", systemImage: "forward.end.fill", action: onSkip)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, BamSpace.s6)
     }
 
     private var doneControls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: BamSpace.s3) { doneButtons }
-            VStack(spacing: BamSpace.s3) { doneButtons }
+        GlassEffectContainer(spacing: BamGlass.containerSpacing) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: BamSpace.s3) { doneButtons }
+                VStack(spacing: BamSpace.s3) { doneButtons }
+            }
         }
         .padding(.top, BamSpace.s6)
     }

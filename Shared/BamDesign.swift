@@ -1,25 +1,50 @@
 import SwiftUI
 
-// Token thiết kế BamGio, chuyển từ `@layer tokens` trong `src/styles.css` của PWA.
+// Token thiết kế BamGio. Bảng màu, chữ và bo góc theo style "Apple iPhone Duo" của
+// Refero Styles (nền trắng/xám nhạt phẳng, một màu xanh nhấn, thẻ bo 28, nút pill);
+// lớp điều khiển nổi dùng Liquid Glass của iOS 26 (`BamGlass`).
 // Đây là nguồn màu, cỡ chữ, khoảng cách và bo góc duy nhất cho app và Live Activity.
 // View không tự viết hex, cỡ chữ hoặc bán kính. Xem docs/ios-ui-foundation.md.
 
 // MARK: - Màu theo vai trò
 
 enum BamColor {
-    /// `--color-bg`: nền màn hình đang tập, nền thẻ trên màn hình cài đặt.
+    /// Gallery White: nền màn hình đang tập, nền thẻ trên màn hình cài đặt.
     static let background = Color(bamHex: 0xFFFFFF)
-    /// `--color-surface`: nền màn hình cài đặt, nút phụ, ô nhập.
-    static let surface = Color(bamHex: 0xF1F4FA)
-    static let text = Color(bamHex: 0x202422)
-    static let textSecondary = Color(bamHex: 0x535B59)
-    static let action = Color(bamHex: 0x0B57D0)
-    static let actionPressed = Color(bamHex: 0x0842A0)
+    /// Studio Mist: nền màn hình cài đặt.
+    static let surface = Color(bamHex: 0xF5F5F7)
+    /// Control Gray: nền điều khiển phẳng nằm trong thẻ (nút −/+, ô số).
+    static let control = Color(bamHex: 0xE6E6E8)
+    /// Ink.
+    static let text = Color(bamHex: 0x1D1D1F)
+    /// Slate: đủ 4.5:1 trên cả `background` và `surface`.
+    static let textSecondary = Color(bamHex: 0x707070)
+    /// Pricing Blue: chỉ dùng làm màu nhuộm kính của hành động chính, công tắc, thanh trượt.
+    static let action = Color(bamHex: 0x0071E3)
+    /// Apple Blue: chữ/biểu tượng xanh trên nền sáng (đậm hơn `action` để đủ tương phản).
+    static let link = Color(bamHex: 0x0066CC)
     static let onAction = Color.white
+    /// Hairline Silver: đường kẻ 1pt.
+    static let border = Color(bamHex: 0xD6D6D6)
+    static let track = Color(bamHex: 0xE6E6E8)
+
+    // Chỉ dùng cho icon app (scripts/render-app-icons.swift), không dùng trong giao diện.
+    static let actionPressed = link
     static let metric = Color(bamHex: 0x97EEE3)
     static let onMetric = Color(bamHex: 0x004D47)
-    static let border = Color(bamHex: 0xE2E7EE)
-    static let track = Color(bamHex: 0xDCE4E8)
+}
+
+// MARK: - Liquid Glass
+
+/// Kính chỉ dành cho lớp điều khiển nổi trên nội dung (nút hành động, nút điều khiển
+/// buổi tập, thanh nút dưới). Thẻ, hàng và nhãn trạng thái là nội dung: giữ phẳng.
+enum BamGlass {
+    /// Nút phụ và nút biểu tượng.
+    static var control: Glass { .regular.interactive() }
+    /// Hành động chính: kính nhuộm `BamColor.action`, chữ `onAction`.
+    static var action: Glass { .regular.tint(BamColor.action).interactive() }
+    /// Khoảng cách để các khối kính cạnh nhau hoà vào nhau trong `GlassEffectContainer`.
+    static let containerSpacing: CGFloat = 24
 }
 
 /// Mỗi pha có cặp `main` (vòng, timeline, chữ badge trên nền sáng) và `soft`
@@ -34,7 +59,7 @@ extension WorkoutPhaseKind {
         switch self {
         case .prep: BamPhaseColors(main: Color(bamHex: 0x825500), soft: Color(bamHex: 0xFFF0CE))
         case .work: BamPhaseColors(main: Color(bamHex: 0x006F65), soft: Color(bamHex: 0xD5F4E8))
-        case .restSet: BamPhaseColors(main: BamColor.action, soft: Color(bamHex: 0xE8F0FE))
+        case .restSet: BamPhaseColors(main: BamColor.link, soft: Color(bamHex: 0xE8F0FE))
         case .restRep: BamPhaseColors(main: Color(bamHex: 0x65509B), soft: Color(bamHex: 0xF0EAFA))
         }
     }
@@ -89,8 +114,8 @@ enum BamMotion {
 
 // MARK: - Chữ
 
-/// Cỡ chữ của PWA, co giãn theo Dynamic Type quanh text style gần nhất.
-/// Font hệ thống (SF Pro), không dùng `.rounded` để khớp `-apple-system` của PWA.
+/// Thang chữ SF Pro 12/14/17/21/28 của style Apple, co giãn theo Dynamic Type quanh
+/// text style gần nhất. Font hệ thống, không dùng `.rounded`.
 struct BamFont {
     let size: CGFloat
     let weight: Font.Weight
@@ -105,18 +130,18 @@ struct BamFont {
     static let label = BamFont(size: 14, weight: .medium, relativeTo: .subheadline)
     static let badge = BamFont(size: 14, weight: .semibold, relativeTo: .subheadline)
     static let fieldLabel = BamFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-    static let body = BamFont(size: 16, weight: .regular, relativeTo: .body)
-    static let button = BamFont(size: 16, weight: .semibold, relativeTo: .body)
-    static let value = BamFont(size: 20, weight: .semibold, relativeTo: .title3)
-    static let group = BamFont(size: 20, weight: .semibold, relativeTo: .title3, tracking: -0.3)
-    static let finishMetric = BamFont(size: 25, weight: .semibold, relativeTo: .title2)
-    static let title = BamFont(size: 26, weight: .semibold, relativeTo: .title, tracking: -0.6)
-    static let doneTitle = BamFont(size: 27, weight: .semibold, relativeTo: .title, tracking: -0.6)
+    static let body = BamFont(size: 17, weight: .regular, relativeTo: .body)
+    static let button = BamFont(size: 17, weight: .semibold, relativeTo: .body)
+    static let value = BamFont(size: 21, weight: .semibold, relativeTo: .title3)
+    static let group = BamFont(size: 21, weight: .semibold, relativeTo: .title3, tracking: -0.3)
+    static let finishMetric = BamFont(size: 24, weight: .semibold, relativeTo: .title2)
+    static let title = BamFont(size: 28, weight: .semibold, relativeTo: .title, tracking: -0.6)
+    static let doneTitle = BamFont(size: 28, weight: .semibold, relativeTo: .title, tracking: -0.6)
     static let metricCompact = BamFont(size: 30, weight: .semibold, relativeTo: .largeTitle)
     static let metric = BamFont(size: 34, weight: .semibold, relativeTo: .largeTitle)
     /// Số đếm ngược trong vòng; dùng `countdownMinutes` khi có phút.
-    static let countdown = BamFont(size: 96, weight: .medium, relativeTo: .largeTitle, tracking: -4)
-    static let countdownMinutes = BamFont(size: 64, weight: .medium, relativeTo: .largeTitle, tracking: -2)
+    static let countdown = BamFont(size: 96, weight: .semibold, relativeTo: .largeTitle, tracking: -4)
+    static let countdownMinutes = BamFont(size: 64, weight: .semibold, relativeTo: .largeTitle, tracking: -2)
 }
 
 private struct BamFontModifier: ViewModifier {

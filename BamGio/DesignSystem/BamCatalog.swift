@@ -19,8 +19,8 @@ private struct BamCatalog: View {
                         swatches([
                             ("background", BamColor.background), ("surface", BamColor.surface),
                             ("text", BamColor.text), ("textSecondary", BamColor.textSecondary),
-                            ("action", BamColor.action), ("actionPressed", BamColor.actionPressed),
-                            ("metric", BamColor.metric), ("onMetric", BamColor.onMetric),
+                            ("action", BamColor.action), ("link", BamColor.link),
+                            ("control", BamColor.control),
                             ("border", BamColor.border), ("track", BamColor.track),
                         ])
                     }
@@ -38,8 +38,8 @@ private struct BamCatalog: View {
 
                     BamGroup(title: "Type") {
                         VStack(alignment: .leading, spacing: BamSpace.s2) {
-                            Text("Title 26").bamFont(.title)
-                            Text("Group 20").bamFont(.group)
+                            Text("Title 28").bamFont(.title)
+                            Text("Group 21").bamFont(.group)
                             Text("Field label 15").bamFont(.fieldLabel)
                             Text("Small 13").bamFont(.small)
                             Text("Caption 12").bamFont(.caption)
@@ -50,7 +50,10 @@ private struct BamCatalog: View {
                         .padding(.vertical, BamSpace.s4)
                     }
 
-                    BamGroup(title: "Buttons") {
+                    // Nút kính đặt ngoài thẻ, trên nền màn hình như khi dùng thật.
+                    Text("Glass controls").bamFont(.group).foregroundStyle(BamColor.text)
+                        .padding(.top, BamSpace.s6)
+                    GlassEffectContainer(spacing: BamGlass.containerSpacing) {
                         VStack(spacing: BamSpace.s3) {
                             Button("Primary") {}.buttonStyle(BamPillButtonStyle())
                             Button("Secondary") {}.buttonStyle(BamPillButtonStyle(prominence: .secondary))
@@ -61,7 +64,7 @@ private struct BamCatalog: View {
                                 BamSessionControl(title: "Skip", systemImage: "forward.end.fill") {}
                             }
                         }
-                        .padding(.vertical, BamSpace.s4)
+                        .padding(.top, BamSpace.s3)
                     }
 
                     BamGroup(title: "Fields") {

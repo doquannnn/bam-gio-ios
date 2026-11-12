@@ -3,12 +3,39 @@
 Ngày kiểm tra: **07/10/2026**. Phạm vi: app SwiftUI và Live Activity, iOS 26+,
 build bằng **Xcode 27.0 (27A266a), Swift 6.4, SDK iOS 27.0**.
 
-Nguồn thiết kế: repo PWA `doquannnn/bam-gio-tap-luyen`, nhánh `main`, commit
+## Hệ thiết kế: Apple iPhone Duo + Liquid Glass (12/11/2026)
+
+Nguồn: Refero Styles, style **Apple iPhone Duo**
+(<https://styles.refero.design/style/a73148b9-449b-42cd-9f38-86ef694f500e>), chọn vì
+đơn giản nhất và cùng ngôn ngữ với Liquid Glass: nền trắng/xám nhạt phẳng, chữ SF Pro
+màu mực, **một** màu xanh nhấn, thẻ bo 28, nút pill, không bóng đổ, không gradient.
+Nội dung trung tính như vậy để kính của lớp điều khiển là thứ duy nhất có chiều sâu.
+
+Quy tắc hai lớp:
+
+- **Lớp nội dung (phẳng):** nền `background`/`surface`, `BamGroup`, `BamMetricCard`,
+  hàng, ô số và nút −/+ trong thẻ (`control`), badge pha, nhãn trạng thái, timeline, vòng.
+- **Lớp điều khiển (Liquid Glass, `BamGlass`):** `BamPillButtonStyle`,
+  `BamIconButtonStyle(surface: .glass)`, `BamPrimaryControlStyle`, thanh nút dưới
+  `safeAreaBar` (không nền đặc, hệ thống tự làm mờ mép cuộn). Hành động chính dùng kính
+  nhuộm `action`; nút phụ dùng kính trong. Cụm nút kính đặt trong `GlassEffectContainer`.
+- Kính `interactive` tự lo hiệu ứng nhấn; Giảm chuyển động, Giảm trong suốt và Tăng
+  tương phản do hệ thống xử lý, không tự vẽ lại.
+- Màu pha (Chuẩn bị/Tập/Nghỉ) là màu ngữ nghĩa, giữ nguyên; xanh `action` chỉ làm màu
+  nhuộm kính và tint công tắc/thanh trượt, chữ xanh trên nền sáng dùng `link`.
+
+Chưa kiểm tra trên iPhone thật: độ rõ của kính trên nền trắng, chữ trắng trên kính
+nhuộm xanh khi Tăng tương phản/Giảm trong suốt, bố cục sau khi tăng cỡ chữ 16→17, 20→21,
+26→28. Live Activity chỉ đổi token, màn hình khoá vẫn nền trắng đặc.
+
+## Nguồn hành vi và nội dung (PWA)
+
+Repo PWA `doquannnn/bam-gio-tap-luyen`, nhánh `main`, commit
 `d22c7477d7117b2894a0bd04df41a2d7dfe20b2a` (*Build reusable PWA UI foundation and
 integrate redesign*). Gồm `src/styles.css` (token), `src/js/theme.js` (nhãn pha),
 `docs/pwa-ui-foundation.md` (hợp đồng component) và ảnh duyệt trong `design/ui/`
-và `design/pwa-redesign/`. Bản mẫu đã duyệt là đích hình ảnh; token trong
-`src/styles.css` là số chính xác (ví dụ pha Tập `#006F65`, đậm hơn mẫu để đủ tương phản).
+và `design/pwa-redesign/`. PWA là nguồn bố cục, hành vi và màu pha; màu vai trò, chữ
+và bề mặt nút của iOS theo hệ thiết kế ở trên.
 
 ## Nghiên cứu nền tảng và quyết định
 
@@ -19,7 +46,7 @@ và `design/pwa-redesign/`. Bản mẫu đã duyệt là đích hình ảnh; tok
 | `@State` thành macro, khởi tạo lười | Chỉ dùng `@State` cho giá trị cục bộ của view; không vừa gán mặc định vừa gán trong `init` | [What's new in SwiftUI (WWDC26)](https://developer.apple.com/videos/play/wwdc2026/269/), [TN3211](https://developer.apple.com/documentation/Technotes/tn3211-resolving-swiftUI-source-incompatibilities-for-state-and-contentbuilder) |
 | `ContentBuilder` thay `ViewBuilder` | Giữ `@ViewBuilder` vì vẫn tương thích. Khi thêm builder mới có thể dùng `@ContentBuilder` để type-check nhanh hơn | WWDC26 #269 |
 | App iPhone có thể đổi kích thước (iPhone Mirroring, iPad) | Bố cục theo kích thước thật, không theo model máy: `BamScreenContent` giới hạn 448pt, lề 16/20 theo chiều rộng | WWDC26 #269, iOS 27 release notes |
-| Liquid Glass bản 2027 (độ trong do người dùng chỉnh) | Glass chỉ dành cho lớp điều hướng/điều khiển của hệ thống. BamGio không có nav bar hiển thị nên giữ nút đặc theo design. Thanh nút dưới dùng `safeAreaBar` để có scroll edge effect của hệ thống | WWDC26 #269, tài liệu Liquid Glass của Xcode |
+| Liquid Glass bản 2027 (độ trong do người dùng chỉnh) | Glass chỉ dành cho lớp điều khiển: nút hành động, nút điều khiển buổi tập, nút biểu tượng nổi dùng `glassEffect` qua `BamGlass`. Thanh nút dưới dùng `safeAreaBar` không nền đặc để có scroll edge effect của hệ thống | WWDC26 #269, tài liệu Liquid Glass của Xcode |
 | Dynamic Type | Mọi cỡ chữ đi qua `bamFont`, dùng `@ScaledMetric` co giãn theo text style gần nhất | HIG Typography |
 | Vùng chạm | 48pt (lựa chọn của BamGio), lớn hơn mức tối thiểu 44pt của HIG | HIG Accessibility |
 | Hỗ trợ trợ năng | `accessibilityAdjustableAction` cho ô số, `AccessibilityNotification.Announcement` khi đổi pha, `.updatesFrequently` cho đồng hồ | SwiftUI Accessibility |
@@ -42,19 +69,22 @@ Chưa làm trong lần này (cần quyết định riêng): chuyển `WorkoutSto
 
 ## Token
 
-| PWA (`styles.css`) | iOS |
+| Nguồn | iOS |
 | --- | --- |
-| `--color-bg #FFFFFF` | `BamColor.background` |
-| `--color-surface #F1F4FA` | `BamColor.surface` |
-| `--color-text #202422` / `--color-text-secondary #535B59` | `BamColor.text` / `.textSecondary` |
-| `--color-action #0B57D0` / `-pressed #0842A0` / `--color-on-action` | `BamColor.action` / `.actionPressed` / `.onAction` |
-| `--color-metric #97EEE3` / `--color-on-metric #004D47` | `BamColor.metric` / `.onMetric` |
-| `--color-border #E2E7EE` / `--color-track #DCE4E8` | `BamColor.border` / `.track` |
-| `--color-phase-*` / `--color-phase-*-soft` | `WorkoutPhaseKind.colors.main` / `.soft` |
+| Gallery White `#FFFFFF` | `BamColor.background` |
+| Studio Mist `#F5F5F7` | `BamColor.surface` |
+| Control Gray `#E6E6E8` | `BamColor.control` / `.track` |
+| Ink `#1D1D1F` / Slate `#707070` | `BamColor.text` / `.textSecondary` |
+| Pricing Blue `#0071E3` / trắng | `BamColor.action` / `.onAction` |
+| Apple Blue `#0066CC` | `BamColor.link` (chữ xanh, pha Nghỉ hiệp) |
+| Hairline Silver `#D6D6D6` | `BamColor.border` |
+| Kính trong / kính nhuộm `action` | `BamGlass.control` / `BamGlass.action` |
+| `#97EEE3` / `#004D47` (chỉ icon app) | `BamColor.metric` / `.onMetric` |
+| PWA `--color-phase-*` / `--color-phase-*-soft` | `WorkoutPhaseKind.colors.main` / `.soft` |
 | `--space-1…8` | `BamSpace.s1…s8` |
 | `--radius-control 16` / `--radius-card 28` / `--radius-pill` | `BamRadius.control` / `.card` / `Capsule()` |
 | `--duration-press 120ms` / `--duration-state 180ms` | `BamMotion.press` / `.state` |
-| `--text-title 26`, `--text-group 20`, `--text-metric 34`, `--text-countdown 96/64`… | `BamFont.title`, `.group`, `.metric`, `.countdown` / `.countdownMinutes`… |
+| Thang chữ Apple 12/14/17/21/28; số 34, đếm ngược 96/64 semibold | `BamFont.caption`…`.title`, `.metric`, `.countdown` / `.countdownMinutes` |
 
 Font hệ thống SF Pro (không `.rounded`), số `monospacedDigit()`. Không cài font ngoài.
 
@@ -69,9 +99,9 @@ Font hệ thống SF Pro (không `.rounded`), số `monospacedDigit()`. Không c
 | `BamGroup(title:note:)` | Nhóm có tiêu đề + thẻ trắng bo 28; tự kẻ đường giữa các hàng |
 | `BamFieldRow(title:hint:)` | Hàng nhãn/gợi ý + điều khiển; xuống dòng khi chữ trợ năng hoặc thẻ < 300pt |
 | `BamNumberStepper` | Ô số sửa trực tiếp + nút −/+ 48pt nhấn giữ; giữ bản nháp tới khi rời ô |
-| `BamMetricCard` | Thẻ số liệu mint |
-| `BamPillButtonStyle(.primary / .secondary)` | Nút pill 56pt (CTA, Tập lại, Cài đặt) |
-| `BamIconButtonStyle(diameter:)` | Nút tròn biểu tượng 48/56pt |
+| `BamMetricCard` | Thẻ số liệu trắng phẳng |
+| `BamPillButtonStyle(.primary / .secondary)` | Nút pill kính 56pt (CTA, Tập lại, Cài đặt) |
+| `BamIconButtonStyle(diameter:surface:)` | Nút tròn biểu tượng 48/56pt; `.glass` khi nổi, `.fill` khi nằm trong thẻ |
 | `BamSessionControl` | Nút điều khiển buổi tập kèm nhãn; `isPrimary` cho nút 80pt |
 | `BamPhaseBadge`, `BamStatusPill(tone:)`, `BamNotice` | Nhãn pha, nhãn trạng thái, thông báo lỗi/quyền |
 | `BamPhaseTimeline`, `BamPhaseLegend`, `BamProgressRing` | Timeline buổi tập, chú giải, vòng tiến độ pha |
@@ -84,7 +114,8 @@ Hợp đồng component:
 - Không viết hex, cỡ chữ, khoảng cách hoặc bán kính rời trong view. Thiếu thì thêm
   token vào `BamDesign.swift` trước.
 - Màu luôn đi kèm chữ hoặc biểu tượng (badge pha, chú giải, nhãn trạng thái).
-- Nút vô hiệu hóa có opacity 0.4; nhấn thu nhỏ 0.98 trừ khi bật Giảm chuyển động.
+- Nút vô hiệu hóa có opacity 0.4; hiệu ứng nhấn là của kính `interactive` (nút phẳng
+  trong thẻ đổi nền sang `border` khi nhấn).
 - Vùng chạm ≥ 48pt. Mọi nút chỉ có biểu tượng phải có `accessibilityLabel` tiếng Việt.
 - Chữ trợ năng: hàng xếp dọc, vòng tiến độ đổi thành thẻ viền màu pha, cụm nút xuống
   dòng. Không cắt bớt nội dung.
@@ -99,7 +130,8 @@ Hợp đồng component:
 ## Icon app
 
 - Icon hiện tại: phương án **Đếm ngược mint** — nền `BamColor.metric`, vòng tiến độ và
-  số `30` màu `BamColor.onMetric`, giống `BamMetricCard` phóng to.
+  số `30` màu `BamColor.onMetric` (hai token này chỉ còn dùng cho icon; chưa vẽ lại icon
+  theo hệ thiết kế mới).
 - Mọi phương án vẽ bằng SwiftUI trong `scripts/render-app-icons.swift`, chỉ dùng token
   của `Shared/BamDesign.swift`, nên đổi token thì chạy lại là icon theo. Ảnh 1024 đục
   (không kênh alpha), iOS tự bo góc.
@@ -131,7 +163,8 @@ Hợp đồng component:
    (hoặc coordinator) nối với store. Logic thời gian/nghiệp vụ không nằm trong view.
 3. Dựng bằng `BamScreenContent` + component có sẵn. Nền màn hình: `surface` cho màn
    cấu hình/danh sách (thẻ `background` bên trên), `background` cho màn tập trung.
-   Một hành động chính, đặt trong `safeAreaBar(edge: .bottom)` với `BamPillButtonStyle`.
+   Một hành động chính, đặt trong `safeAreaBar(edge: .bottom)` với `BamPillButtonStyle`,
+   không thêm nền đặc cho thanh.
 4. Chỉ thêm component khi component hiện có không đáp ứng. Thêm vào `BamComponents.swift`
    kèm một mục trong `BamCatalog.swift`.
 5. Thêm `#Preview` cho mọi trạng thái, ở chiều rộng 320, 390 và 430, và với
