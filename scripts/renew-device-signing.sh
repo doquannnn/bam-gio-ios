@@ -12,10 +12,17 @@ DEVICE="${DEVICE:-00008150-0019256E1AE1401C}"
 TEAM="${TEAM:-8C9R47832Y}"
 RENEW_BEFORE="${RENEW_BEFORE:-259200}"   # 3 ngày
 MIN_NEW_VALIDITY=432000                  # profile mới phải còn ít nhất 5 ngày
+MAX_ATTEMPTS="${MAX_ATTEMPTS:-2}"        # số lần ký tối đa mỗi kỳ gia hạn
+# Báo kết quả cuối (thành công / dừng thử) bằng một phiên Claude Code mới trong repo.
+REPORT_CLAUDE="${REPORT_CLAUDE:-1}"
+REPORT_DIR="${REPORT_DIR:-$HOME/Desktop/Personal/Application/bam-gio-ios}"
+CLAUDE_BIN="${CLAUDE_BIN:-/opt/homebrew/bin/claude}"
+RESUME_CMD='FORCE=1 "$HOME/Library/Application Support/BamGio/renew-device-signing.sh"'
 
 SUPPORT="$HOME/Library/Application Support/BamGio"
 CACHE="$HOME/Library/Caches/BamGio"
 STATE="$SUPPORT/installed-expiry"        # epoch hết hạn của bản đang cài
+ATTEMPTS="$SUPPORT/renew-attempts"       # "<epoch hết hạn của kỳ> <số lần đã ký>"
 LOG="$HOME/Library/Logs/BamGio/renew.log"
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 LOCK="$CACHE/renew.lock"
@@ -26,6 +33,19 @@ exec >>"$LOG" 2>&1
 log() { print -r -- "$(date '+%F %T') $*"; }
 notify() {
   /usr/bin/osascript -e "display notification \"$1\" with title \"Bấm Giờ – gia hạn chữ ký\"" >/dev/null 2>&1
+}
+report_claude() {
+  (( REPORT_CLAUDE )) || return 0
+  [[ -x "$CLAUDE_BIN" ]] || { log "Không thấy $CLAUDE_BIN, bỏ qua phiên Claude."; return 0; }
+  local prompt="Thông báo tự động từ agent gia hạn chữ ký Bấm Giờ. Không dùng công cụ; tóm tắt lại cho người dùng bằng tiếng Việt trong 2-3 câu, nêu việc cần làm nếu có. Nội dung: $1"
+  # launchd không cho đọc ~/Desktop nhưng vẫn cd được; claude -p chạy bình thường.
+  if ( cd "$REPORT_DIR" 2>/dev/null || cd "$SUPPORT"
+       /usr/bin/perl -e 'alarm shift; exec @ARGV' 180 \
+         "$CLAUDE_BIN" -p "$prompt" --max-turns 1 --tools "" ) >/dev/null 2>&1; then
+    log "Đã tạo phiên Claude báo kết quả."
+  else
+    log "Không tạo được phiên Claude báo kết quả."
+  fi
 }
 profile_expiry() {
   /usr/bin/security cms -D -i "$1" 2>/dev/null \
@@ -57,16 +77,39 @@ remaining=$(( expiry - now ))
 if [[ "${FORCE:-0}" != 1 ]] && (( remaining > RENEW_BEFORE )); then
   exit 0
 fi
-log "Bản đang cài còn $(( remaining / 3600 )) giờ, bắt đầu gia hạn."
+
+# Mỗi kỳ gia hạn (theo hạn của bản đang cài) chỉ ký tối đa MAX_ATTEMPTS lần; mất
+# đăng nhập Apple ID thì dừng ngay sau lần đầu. FORCE=1 đặt lại bộ đếm.
+attempt_expiry=0 attempts=0
+[[ -f "$ATTEMPTS" ]] && read -r attempt_expiry attempts < "$ATTEMPTS"
+[[ "$attempt_expiry" == <-> && "$attempts" == <-> ]] || attempt_expiry=0 attempts=0
+[[ "$attempt_expiry" == "$expiry" ]] || attempts=0
+[[ "${FORCE:-0}" == 1 ]] && attempts=0
+(( attempts >= MAX_ATTEMPTS )) && exit 0   # đã dừng thử và đã báo; chờ FORCE=1
+log "Bản đang cài còn $(( remaining / 3600 )) giờ, bắt đầu gia hạn (lần $(( attempts + 1 ))/$MAX_ATTEMPTS)."
+
+expiry_text() { (( expiry > 0 )) && date -r "$expiry" '+%d/%m %H:%M' || print -r -- "không rõ"; }
 
 fail() {
   log "Lỗi: $1"
   if [[ -n "$BACKUP" ]] && [[ -z "$(print -l "$PROFILES"/*.mobileprovision(N))" ]]; then
     mv "$BACKUP"/*.mobileprovision "$PROFILES"/ 2>/dev/null && log "Đã khôi phục profile cũ."
   fi
-  # Lỗi cần người dùng xử lý (URGENT=1) báo ngay; lỗi khác chỉ báo khi sắp hết
-  # hạn, các lần trước đó sẽ tự thử lại.
-  (( ${URGENT:-0} || remaining < 86400 )) && notify "Chưa gia hạn được: $1. Sẽ thử lại sau."
+  if (( ! ${COUNTED:-1} )); then
+    # Chưa ký gì (vd. iPhone không kết nối): không tính lần thử, lượt sau thử lại.
+    (( remaining < 86400 )) && notify "Chưa gia hạn được: $1. Sẽ thử lại sau."
+    exit 1
+  fi
+  # Lỗi cần người dùng xử lý (URGENT=1) thì thử lại cũng vô ích: dừng luôn.
+  (( ${URGENT:-0} )) && attempts=$MAX_ATTEMPTS || attempts=$(( attempts + 1 ))
+  print -r -- "$expiry $attempts" > "$ATTEMPTS"
+  if (( attempts < MAX_ATTEMPTS )); then
+    log "Sẽ thử lại ở lượt sau (đã thử $attempts/$MAX_ATTEMPTS)."
+    exit 1
+  fi
+  log "Dừng tự gia hạn kỳ này. Xử lý xong chạy: $RESUME_CMD"
+  notify "Chưa gia hạn được: $1. Đã dừng tự thử, xem phiên Claude/log."
+  report_claude "Gia hạn chữ ký THẤT BẠI: $1. Agent đã dừng tự thử cho kỳ này. Bản đang cài hết hạn $(expiry_text). Sau khi xử lý, chạy lệnh: $RESUME_CMD (log: ~/Library/Logs/BamGio/renew.log)."
   exit 1
 }
 
@@ -74,7 +117,7 @@ device_reachable() {
   # "connected" (đã có tunnel, thường khi cắm cáp) vẫn cài được như "available".
   /usr/bin/xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qE "available|connected"
 }
-device_reachable || fail "iPhone không kết nối được với Mac"
+device_reachable || COUNTED=0 fail "iPhone không kết nối được với Mac"
 
 # Xcode không còn tài khoản thì build chắc chắn hỏng; báo ngay, không đụng profile.
 if ! /usr/bin/defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists 2>/dev/null \
@@ -126,9 +169,11 @@ done
 for attempt in 1 2 3 4 5; do
   if device_reachable && /usr/bin/xcrun devicectl device install app --device "$DEVICE" "$APP"; then
     print -r -- "$new_expiry" > "$STATE"
+    rm -f "$ATTEMPTS"
     until_text=$(date -r "$new_expiry" '+%d/%m %H:%M')
     log "Đã cài commit $commit, hạn mới $until_text."
     notify "Đã gia hạn tới $until_text (commit $commit)."
+    report_claude "Gia hạn chữ ký THÀNH CÔNG: đã cài commit $commit lên iPhone, hạn mới $until_text."
     exit 0
   fi
   sleep 60
