@@ -135,11 +135,7 @@ mất đăng nhập Apple ID thì dừng ngay sau lần đầu. iPhone không k�
 không tính là một lần (chưa ký gì). Bộ đếm ở
 `~/Library/Application Support/BamGio/renew-attempts`; khi đã dừng, agent không tự
 thử lại nữa — xử lý xong chạy lệnh `FORCE=1` bên dưới (đặt lại bộ đếm). Kết quả
-cuối (thành công hoặc dừng thử) được báo bằng thông báo macOS và một phiên
-`claude -p` mới trong repo (mở bằng `claude --resume`; không hiện trong thanh
-session của app Claude desktop). Tắt bằng `REPORT_CLAUDE=0`.
-
-Kết quả cuối cũng được gửi qua iMessage tới địa chỉ ghi ở dòng đầu của
+cuối (thành công hoặc dừng thử) được báo bằng thông báo macOS và gửi qua iMessage tới địa chỉ ghi ở dòng đầu của
 `~/Library/Application Support/BamGio/imessage-to` (file nằm ngoài repo; không có
 file thì bỏ qua). Lần đầu macOS có thể hỏi quyền cho agent điều khiển app Tin
 nhắn. Tắt bằng `REPORT_IMESSAGE=0`.
@@ -155,12 +151,6 @@ Log ở `~/Library/Logs/BamGio/renew.log`, hạn bản đang cài ở
 `FORCE=1 "$HOME/Library/Application Support/BamGio/renew-device-signing.sh"`.
 Gỡ: `launchctl bootout gui/$(id -u)/com.doquan.bamgio.renew` và xoá plist trong
 `~/Library/LaunchAgents`.
-
-Báo vào Claude Code: hook `SessionStart` + `UserPromptSubmit` trong
-`.claude/settings.local.json` (máy cá nhân, không commit) chạy
-`scripts/renew-status-hook.sh`, báo mỗi kết quả gia hạn mới (thành công/lỗi) trong
-log một lần; vị trí đã báo lưu ở
-`~/Library/Application Support/BamGio/claude-hook-offset`.
 
 Điều kiện: Mac bật, đã đăng nhập, không ngủ suốt cửa sổ 3 ngày; iPhone cùng mạng
 Wi-Fi. Không thể chạy trên cloud vì cần tài khoản Apple trong Xcode, keychain ký
