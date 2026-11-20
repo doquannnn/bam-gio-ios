@@ -139,6 +139,11 @@ cuối (thành công hoặc dừng thử) được báo bằng thông báo macOS
 `claude -p` mới trong repo (mở bằng `claude --resume`; không hiện trong thanh
 session của app Claude desktop). Tắt bằng `REPORT_CLAUDE=0`.
 
+Kết quả cuối cũng được gửi qua iMessage tới địa chỉ ghi ở dòng đầu của
+`~/Library/Application Support/BamGio/imessage-to` (file nằm ngoài repo; không có
+file thì bỏ qua). Lần đầu macOS có thể hỏi quyền cho agent điều khiển app Tin
+nhắn. Tắt bằng `REPORT_IMESSAGE=0`.
+
 Kết nối Wi-Fi cần Mac mở được TCP tới iPhone (dịch vụ `_remotepairing._tcp`,
 thường cổng 49152). Mac thấy iPhone qua Bonjour nhưng `devicectl` vẫn báo
 `unavailable` (lỗi 4016) thì kiểm tra VPN trên iPhone, mạng khách và cách ly thiết
