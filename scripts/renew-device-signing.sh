@@ -17,6 +17,10 @@ MAX_ATTEMPTS="${MAX_ATTEMPTS:-2}"        # số lần ký tối đa mỗi kỳ g
 REPORT_CLAUDE="${REPORT_CLAUDE:-1}"
 REPORT_DIR="${REPORT_DIR:-$HOME/Desktop/Personal/Application/bam-gio-ios}"
 CLAUDE_BIN="${CLAUDE_BIN:-/opt/homebrew/bin/claude}"
+# Gửi kết quả cuối qua iMessage tới địa chỉ ghi trong IMESSAGE_FILE (ngoài repo,
+# để không đưa Apple ID lên GitHub). Không có file thì bỏ qua.
+REPORT_IMESSAGE="${REPORT_IMESSAGE:-1}"
+IMESSAGE_FILE="${IMESSAGE_FILE:-$HOME/Library/Application Support/BamGio/imessage-to}"
 RESUME_CMD='FORCE=1 "$HOME/Library/Application Support/BamGio/renew-device-signing.sh"'
 
 SUPPORT="$HOME/Library/Application Support/BamGio"
@@ -45,6 +49,25 @@ report_claude() {
     log "Đã tạo phiên Claude báo kết quả."
   else
     log "Không tạo được phiên Claude báo kết quả."
+  fi
+}
+report_imessage() {
+  (( REPORT_IMESSAGE )) || return 0
+  local to
+  to=$(head -n 1 "$IMESSAGE_FILE" 2>/dev/null | tr -d '[:space:]')
+  [[ -n "$to" ]] || return 0
+  if /usr/bin/osascript - "$to" "Bấm Giờ – gia hạn chữ ký: $1" >/dev/null 2>&1 <<'APPLESCRIPT'
+on run argv
+  tell application "Messages"
+    set svc to 1st account whose service type = iMessage
+    send (item 2 of argv) to participant (item 1 of argv) of svc
+  end tell
+end run
+APPLESCRIPT
+  then
+    log "Đã gửi iMessage báo kết quả."
+  else
+    log "Không gửi được iMessage báo kết quả."
   fi
 }
 profile_expiry() {
@@ -109,6 +132,7 @@ fail() {
   fi
   log "Dừng tự gia hạn kỳ này. Xử lý xong chạy: $RESUME_CMD"
   notify "Chưa gia hạn được: $1. Đã dừng tự thử, xem phiên Claude/log."
+  report_imessage "❌ THẤT BẠI: $1. Đã dừng tự thử kỳ này; bản đang cài hết hạn $(expiry_text). Xử lý xong chạy lại với FORCE=1."
   report_claude "Gia hạn chữ ký THẤT BẠI: $1. Agent đã dừng tự thử cho kỳ này. Bản đang cài hết hạn $(expiry_text). Sau khi xử lý, chạy lệnh: $RESUME_CMD (log: ~/Library/Logs/BamGio/renew.log)."
   exit 1
 }
@@ -173,6 +197,7 @@ for attempt in 1 2 3 4 5; do
     until_text=$(date -r "$new_expiry" '+%d/%m %H:%M')
     log "Đã cài commit $commit, hạn mới $until_text."
     notify "Đã gia hạn tới $until_text (commit $commit)."
+    report_imessage "✅ Thành công: đã cài commit $commit lên iPhone, hạn mới $until_text."
     report_claude "Gia hạn chữ ký THÀNH CÔNG: đã cài commit $commit lên iPhone, hạn mới $until_text."
     exit 0
   fi
