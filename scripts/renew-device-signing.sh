@@ -13,11 +13,7 @@ TEAM="${TEAM:-8C9R47832Y}"
 RENEW_BEFORE="${RENEW_BEFORE:-259200}"   # 3 ngày
 MIN_NEW_VALIDITY=432000                  # profile mới phải còn ít nhất 5 ngày
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-2}"        # số lần ký tối đa mỗi kỳ gia hạn
-# Báo kết quả cuối (thành công / dừng thử) bằng một phiên Claude Code mới trong repo.
-REPORT_CLAUDE="${REPORT_CLAUDE:-1}"
-REPORT_DIR="${REPORT_DIR:-$HOME/Desktop/Personal/Application/bam-gio-ios}"
-CLAUDE_BIN="${CLAUDE_BIN:-/opt/homebrew/bin/claude}"
-# Gửi kết quả cuối qua iMessage tới địa chỉ ghi trong IMESSAGE_FILE (ngoài repo,
+# Báo kết quả cuối (thành công / dừng thử) qua iMessage tới địa chỉ ghi trong IMESSAGE_FILE (ngoài repo,
 # để không đưa Apple ID lên GitHub). Không có file thì bỏ qua.
 REPORT_IMESSAGE="${REPORT_IMESSAGE:-1}"
 IMESSAGE_FILE="${IMESSAGE_FILE:-$HOME/Library/Application Support/BamGio/imessage-to}"
@@ -37,19 +33,6 @@ exec >>"$LOG" 2>&1
 log() { print -r -- "$(date '+%F %T') $*"; }
 notify() {
   /usr/bin/osascript -e "display notification \"$1\" with title \"Bấm Giờ – gia hạn chữ ký\"" >/dev/null 2>&1
-}
-report_claude() {
-  (( REPORT_CLAUDE )) || return 0
-  [[ -x "$CLAUDE_BIN" ]] || { log "Không thấy $CLAUDE_BIN, bỏ qua phiên Claude."; return 0; }
-  local prompt="Thông báo tự động từ agent gia hạn chữ ký Bấm Giờ. Không dùng công cụ; tóm tắt lại cho người dùng bằng tiếng Việt trong 2-3 câu, nêu việc cần làm nếu có. Nội dung: $1"
-  # launchd không cho đọc ~/Desktop nhưng vẫn cd được; claude -p chạy bình thường.
-  if ( cd "$REPORT_DIR" 2>/dev/null || cd "$SUPPORT"
-       /usr/bin/perl -e 'alarm shift; exec @ARGV' 180 \
-         "$CLAUDE_BIN" -p "$prompt" --max-turns 1 --tools "" ) >/dev/null 2>&1; then
-    log "Đã tạo phiên Claude báo kết quả."
-  else
-    log "Không tạo được phiên Claude báo kết quả."
-  fi
 }
 report_imessage() {
   (( REPORT_IMESSAGE )) || return 0
@@ -131,9 +114,8 @@ fail() {
     exit 1
   fi
   log "Dừng tự gia hạn kỳ này. Xử lý xong chạy: $RESUME_CMD"
-  notify "Chưa gia hạn được: $1. Đã dừng tự thử, xem phiên Claude/log."
+  notify "Chưa gia hạn được: $1. Đã dừng tự thử, xem iMessage/log."
   report_imessage "❌ THẤT BẠI: $1. Đã dừng tự thử kỳ này; bản đang cài hết hạn $(expiry_text). Xử lý xong chạy lại với FORCE=1."
-  report_claude "Gia hạn chữ ký THẤT BẠI: $1. Agent đã dừng tự thử cho kỳ này. Bản đang cài hết hạn $(expiry_text). Sau khi xử lý, chạy lệnh: $RESUME_CMD (log: ~/Library/Logs/BamGio/renew.log)."
   exit 1
 }
 
@@ -198,7 +180,6 @@ for attempt in 1 2 3 4 5; do
     log "Đã cài commit $commit, hạn mới $until_text."
     notify "Đã gia hạn tới $until_text (commit $commit)."
     report_imessage "✅ Thành công: đã cài commit $commit lên iPhone, hạn mới $until_text."
-    report_claude "Gia hạn chữ ký THÀNH CÔNG: đã cài commit $commit lên iPhone, hạn mới $until_text."
     exit 0
   fi
   sleep 60
