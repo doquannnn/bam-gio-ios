@@ -123,6 +123,25 @@ device_reachable() {
   # "connected" (đã có tunnel, thường khi cắm cáp) vẫn cài được như "available".
   /usr/bin/xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qE "available|connected"
 }
+screen_locked() {
+  # Màn hình khoá thì keychain đăng nhập bị khoá (-25308): Xcode đọc không được
+  # thông tin Apple ID, coi như mất đăng nhập và tự xoá tài khoản. Chỉ ký khi Mac
+  # đang được dùng (có người đăng nhập và màn hình không khoá).
+  local users
+  users=$(/usr/sbin/ioreg -n Root -d1 -a 2>/dev/null) || return 0
+  print -r -- "$users" | /usr/bin/plutil -extract IOConsoleUsers.0 xml1 -o /dev/null - 2>/dev/null \
+    || return 0   # chưa có ai đăng nhập (màn hình đăng nhập)
+  [[ "$(print -r -- "$users" \
+    | /usr/bin/plutil -extract IOConsoleUsers.0.CGSSessionScreenIsLocked raw -o - - 2>/dev/null)" == true ]]
+}
+mac_locked_skip() {
+  screen_locked || return 0
+  # Không tính lần thử, không báo: lượt 15 phút sau thử lại khi Mac đã mở khoá.
+  log "Màn hình Mac đang khoá, bỏ qua để không làm Xcode mất đăng nhập Apple ID."
+  exit 0
+}
+mac_locked_skip
+
 device_reachable || COUNTED=0 fail "iPhone không kết nối được với Mac"
 
 # Xcode không còn tài khoản thì build chắc chắn hỏng; báo ngay, không đụng profile.
@@ -141,6 +160,9 @@ fi
 WORK=$(mktemp -d "$CACHE/src.XXXXXX")
 /usr/bin/git -C "$MIRROR" archive "$BRANCH" | tar -x -C "$WORK" || fail "không lấy được mã nguồn nhánh $BRANCH"
 commit=$(/usr/bin/git -C "$MIRROR" rev-parse --short "$BRANCH")
+
+# Clone/fetch có thể lâu; kiểm tra lại ngay trước khi xcodebuild đọc keychain.
+mac_locked_skip
 
 # Xcode dùng lại profile còn hạn; chuyển profile cũ ra chỗ khác để buộc tạo mới.
 BACKUP="$CACHE/profile-backup/$(date +%Y%m%d-%H%M%S)"
