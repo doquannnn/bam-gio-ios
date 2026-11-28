@@ -122,6 +122,10 @@ mỗi 15 phút và khi đăng nhập/khởi động Mac. Ngoài cửa sổ gia h
 hạn đã lưu rồi thoát; chạy dày để bắt được lúc iPhone kết nối được. Khi bản đang
 cài còn dưới 3 ngày, script:
 
+0. Chỉ chạy khi Mac đang được dùng: màn hình khoá (hoặc chưa ai đăng nhập) thì bỏ
+   qua, không tính lần thử, kiểm tra lại cả ngay trước `xcodebuild`. Lý do: khi
+   màn hình khoá, keychain bị khoá (`-25308`), Xcode đọc không được thông tin
+   Apple ID, coi như mất đăng nhập và tự xoá tài khoản khỏi Settings > Accounts.
 1. Kiểm tra iPhone kết nối được với Mac (`devicectl` báo `available` hoặc
    `connected`) và Xcode còn tài khoản Apple ID; nếu không, thử lại lần sau.
 2. Lấy nhánh `main` trên GitHub vào bản clone riêng ở `~/Library/Caches/BamGio`
