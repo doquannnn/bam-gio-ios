@@ -78,6 +78,9 @@ xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
 /tmp/bamgio-native-tests
 ```
 
+Pipeline local (verify → bản thử → người dùng duyệt → bản chính): xem
+[docs/ci-local.md](docs/ci-local.md).
+
 ### UI test trên iPhone thật (BamGioUITests)
 
 iPhone mở khoá, kết nối với Mac, không chạm máy trong lúc chạy (~7 phút):

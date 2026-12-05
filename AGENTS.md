@@ -50,7 +50,10 @@ và trỏ về tài liệu này.
 Không dùng iOS Simulator (kể cả panel simulator của Claude Desktop): máy không đủ
 cấu hình. Chạy thử giao diện và hành vi bằng cách cài lên iPhone thật.
 
-Chạy lệnh build app và extension cùng test logic Swift trong `README.md`. Hành vi
+Chạy lệnh build app và extension cùng test logic Swift trong `README.md`.
+Pipeline local `scripts/ci-local.sh` (xem `docs/ci-local.md`) gói các bước này:
+`verify` cho mọi thay đổi; bản chính chỉ build bằng `release` sau khi người dùng
+thử bản `candidate` trên iPhone và đồng ý. Hành vi
 HealthKit, âm thanh nền, Live Activity, Dynamic Island, màn hình khoá và font lớn
 cần xác nhận trên iPhone thật trước khi phát hành; ghi rõ phần chưa kiểm tra.
 
