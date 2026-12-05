@@ -78,6 +78,29 @@ xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
 /tmp/bamgio-native-tests
 ```
 
+### CI trên GitHub
+
+Workflow `.github/workflows/ios-ci.yml` chạy khi mở/cập nhật PR, push `main`, hoặc
+bấm Run workflow:
+
+1. Job `checks` (Linux): `scripts/ci/check-repo.sh` kiểm tra plist/entitlements,
+   scheme, file `.swift` khớp `project.pbxproj`, cú pháp script, không commit file
+   ký/khoá; rồi `scripts/ci/logic-tests.sh` chạy test logic Swift trong Docker
+   `swift:6.1-noble`.
+2. Job `build` (runner `xcode-27`, chỉ chạy khi job 1 đạt): test logic bằng
+   `xcrun swiftc`, build app + extension cho `generic/platform=iOS` không ký, và
+   `build-for-testing` để chắc `BamGioUITests` còn biên dịch. Log build lưu 7 ngày.
+
+CI **không** ký, không cài lên iPhone, không chạy UI test (cần iPhone thật) và
+không phát hành. Quy trình giữ nguyên: Claude test trước, Quan test trên iPhone và
+đồng ý thì mới build bản chính trên Mac. Chạy hai script trên máy (Mac hoặc Linux có
+Docker) trước khi push:
+
+```sh
+bash scripts/ci/check-repo.sh
+bash scripts/ci/logic-tests.sh
+```
+
 ### UI test trên iPhone thật (BamGioUITests)
 
 iPhone mở khoá, kết nối với Mac, không chạm máy trong lúc chạy (~7 phút):

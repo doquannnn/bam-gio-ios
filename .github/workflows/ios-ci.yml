@@ -1,0 +1,70 @@
+# CI cho Bấm Giờ iOS. Chỉ kiểm tra: không ký, không cài lên iPhone, không phát hành.
+# Bản chính vẫn build/ký trên Mac của Quan sau khi Quan test và đồng ý
+# (xem AGENTS.md, README "CI trên GitHub").
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Kiểm tra tĩnh + test logic (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài zsh để kiểm cú pháp script
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: Kiểm tra tĩnh
+        run: bash scripts/ci/check-repo.sh
+      - name: Test logic Swift (Docker swift)
+        run: bash scripts/ci/logic-tests.sh
+
+  build:
+    name: Build app + extension (Xcode 27, không ký)
+    needs: checks
+    # Image theo phiên bản Xcode (macOS 27, Apple Silicon). Phút macOS trên repo
+    # riêng tư tính hệ số cao hơn Linux nên chỉ chạy sau khi job Linux đạt.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Phiên bản Xcode
+        run: xcodebuild -version
+      - name: Test logic Swift (xcrun swiftc)
+        run: bash scripts/ci/logic-tests.sh
+      - name: Build cho iPhone (generic/platform=iOS, không ký)
+        run: |
+          set -o pipefail
+          xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" \
+            | grep -E 'error:|warning:|\*\* BUILD' || true
+          grep -q '\*\* BUILD SUCCEEDED \*\*' "$RUNNER_TEMP/build.log"
+      - name: "Build target UI test (không chạy, cần iPhone thật)"
+        run: |
+          set -o pipefail
+          xcodebuild -project BamGio.xcodeproj -scheme BamGio \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build-for-testing 2>&1 | tee "$RUNNER_TEMP/build-tests.log" \
+            | grep -E 'error:|\*\* TEST BUILD' || true
+          grep -q '\*\* TEST BUILD SUCCEEDED \*\*' "$RUNNER_TEMP/build-tests.log"
+      - name: Lưu log build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-logs
+          path: ${{ runner.temp }}/*.log
+          retention-days: 7
