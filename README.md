@@ -40,7 +40,7 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
 - Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
 - Siri/Phím tắt (`BamGio/StartWorkoutIntent.swift`): "Start a workout in Bấm Giờ" /
-  "Bắt đầu buổi tập với Bấm Giờ" mở app, hỏi mô tả buổi tập rồi bắt đầu ngay; Siri AI
+  "Bắt đầu buổi tập với Bấm Giờ" hỏi mô tả buổi tập (thiếu số nào hỏi tiếp số đó) ngay trong Siri, rồi mở app và bắt đầu; Siri AI
   và app Phím tắt điền thẳng từng tham số. Câu nói gọi **hiệp/set là vòng ngoài**, rep là
   đoạn tập (ngược tên trong `WorkoutConfig`); đọc câu và đổi tên nằm trong
   `Shared/SpokenWorkout.swift`, có test. Phần không nói giữ cấu hình đã lưu; Siri đọc lại
