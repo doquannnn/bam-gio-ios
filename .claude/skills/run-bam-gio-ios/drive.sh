@@ -56,7 +56,7 @@ case "$cmd" in
   logic)   # Test logic Swift thuần (Shared/Workout.swift), chạy được cả trong sandbox
     out=${TMPDIR:-/tmp}/bamgio-logic
     mkdir -p "$out"
-    xcrun swiftc -module-cache-path "$out/cache" Shared/Workout.swift Tests/main.swift -o "$out/tests"
+    xcrun swiftc -module-cache-path "$out/cache" Shared/Workout.swift Shared/SpokenWorkout.swift Tests/main.swift -o "$out/tests"
     "$out/tests" ;;
   device)  # In UDID iPhone đang dùng
     udid ;;

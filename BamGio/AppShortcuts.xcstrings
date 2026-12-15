@@ -1,0 +1,36 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Start a workout in ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu buổi tập với ${applicationName}"
+          }
+        }
+      }
+    },
+    "Set up a workout in ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập buổi tập trong ${applicationName}"
+          }
+        }
+      }
+    },
+    "Start ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

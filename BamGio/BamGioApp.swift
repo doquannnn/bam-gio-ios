@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 /// Store sống cùng tiến trình, không phụ thuộc view: khi app bị crash giữa buổi,
@@ -14,6 +15,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // StartWorkoutIntent (Siri) dùng chung store này qua `@Dependency`.
+        AppDependencyManager.shared.add(dependency: self.store)
         Task { await store.restore() }
         return true
     }

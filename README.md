@@ -39,6 +39,12 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
 - Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
 - Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
+- Siri/Phím tắt (`BamGio/StartWorkoutIntent.swift`): "Start a workout in Bấm Giờ" /
+  "Bắt đầu buổi tập với Bấm Giờ" mở app, hỏi mô tả buổi tập rồi bắt đầu ngay; Siri AI
+  và app Phím tắt điền thẳng từng tham số. Câu nói gọi **hiệp/set là vòng ngoài**, rep là
+  đoạn tập (ngược tên trong `WorkoutConfig`); đọc câu và đổi tên nằm trong
+  `Shared/SpokenWorkout.swift`, có test. Phần không nói giữ cấu hình đã lưu; Siri đọc lại
+  cấu hình thực tế trước khi chạy. Đang có buổi tập thì không ghi đè.
 
 Tuỳ chọn tiếng tích native được lưu riêng; cài đặt PWA không tự chuyển sang app native.
 
@@ -74,7 +80,7 @@ xcodebuild -project BamGio.xcodeproj -scheme BamGio \
   -destination 'generic/platform=iOS' -derivedDataPath /tmp/bamgio-native-build \
   CODE_SIGNING_ALLOWED=NO build
 xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
-  Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
+  Shared/Workout.swift Shared/SpokenWorkout.swift Tests/main.swift -o /tmp/bamgio-native-tests
 /tmp/bamgio-native-tests
 ```
 
