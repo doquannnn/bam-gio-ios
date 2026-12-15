@@ -121,7 +121,8 @@ fail() {
 
 device_reachable() {
   # "connected" (đã có tunnel, thường khi cắm cáp) vẫn cài được như "available".
-  /usr/bin/xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qE "available|connected"
+  # -w: khớp nguyên từ, để "unavailable"/"disconnected" không bị coi là kết nối được.
+  /usr/bin/xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qwE "available|connected"
 }
 screen_locked() {
   # Màn hình khoá thì keychain đăng nhập bị khoá (-25308): Xcode đọc không được
