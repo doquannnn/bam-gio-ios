@@ -25,6 +25,9 @@
 		D10000000000000000000004 /* BamGio/Screens/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000004 /* BamGio/Screens/SettingsView.swift */; };
 		D10000000000000000000005 /* BamGio/Screens/WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */; };
 		E00000000000000000000003 /* BamGioUITests/BamGioUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000001 /* BamGioUITests/BamGioUITests.swift */; };
+		F10000000000000000000001 /* Shared/SpokenWorkout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000001 /* Shared/SpokenWorkout.swift */; };
+		F10000000000000000000002 /* BamGio/StartWorkoutIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* BamGio/StartWorkoutIntent.swift */; };
+		F10000000000000000000003 /* BamGio/AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000003 /* BamGio/AppShortcuts.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +81,9 @@
 		D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/Screens/WorkoutView.swift; sourceTree = "<group>"; };
 		E00000000000000000000001 /* BamGioUITests/BamGioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGioUITests/BamGioUITests.swift; sourceTree = "<group>"; };
 		E00000000000000000000002 /* BamGioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BamGioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000001 /* Shared/SpokenWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/SpokenWorkout.swift; sourceTree = "<group>"; };
+		F00000000000000000000002 /* BamGio/StartWorkoutIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BamGio/StartWorkoutIntent.swift; sourceTree = "<group>"; };
+		F00000000000000000000003 /* BamGio/AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = BamGio/AppShortcuts.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +125,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000001 /* Shared/Workout.swift */,
+				F00000000000000000000001 /* Shared/SpokenWorkout.swift */,
 				000000000000000000000002 /* Shared/WorkoutAttributes.swift */,
 				D00000000000000000000001 /* Shared/BamDesign.swift */,
 				D00000000000000000000002 /* BamGio/DesignSystem/BamComponents.swift */,
@@ -127,6 +134,8 @@
 				D00000000000000000000005 /* BamGio/Screens/WorkoutView.swift */,
 				000000000000000000000003 /* BamGio/BamGioApp.swift */,
 				000000000000000000000004 /* BamGio/WorkoutStore.swift */,
+				F00000000000000000000002 /* BamGio/StartWorkoutIntent.swift */,
+				F00000000000000000000003 /* BamGio/AppShortcuts.xcstrings */,
 				A22222222222222222222222 /* HealthWorkout.swift */,
 				B22222222222222222222222 /* CountdownAudio.swift */,
 				C22222222222222222222222 /* Assets.xcassets */,
@@ -211,6 +220,7 @@
 			knownRegions = (
 				en,
 				Base,
+				vi,
 			);
 			mainGroup = 00000000000000000000000B;
 			productRefGroup = 000000000000000000000008 /* Products */;
@@ -237,6 +247,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C11111111111111111111111 /* Assets.xcassets in Resources */,
+				F10000000000000000000003 /* BamGio/AppShortcuts.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +280,8 @@
 				00000000000000000000001B /* Shared/WorkoutAttributes.swift in Sources */,
 				00000000000000000000001C /* BamGio/BamGioApp.swift in Sources */,
 				00000000000000000000001D /* BamGio/WorkoutStore.swift in Sources */,
+				F10000000000000000000001 /* Shared/SpokenWorkout.swift in Sources */,
+				F10000000000000000000002 /* BamGio/StartWorkoutIntent.swift in Sources */,
 				A11111111111111111111111 /* HealthWorkout.swift in Sources */,
 				B11111111111111111111111 /* CountdownAudio.swift in Sources */,
 				D10000000000000000000001 /* Shared/BamDesign.swift in Sources */,

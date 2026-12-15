@@ -101,4 +101,56 @@ check(WorkoutConfig(reps: 1, sets: 1, work: 20).structureDescription == "Each re
 check(WorkoutConfig(restRep: 30).phases.last!.end == 565, "Design sample totals 9:25")
 check(config.structureDescription == "Each rep has 4 sets × 30s, 15s rest between sets. After each rep, rest 60s before the next one.", "Structure note matches PWA")
 check(config.totalSets == 12, "Total sets")
+// MARK: Siri: câu nói → cấu hình. Trong câu nói hiệp/set là vòng ngoài, rep là đoạn tập.
+func expectSpoken(_ text: String, _ expected: SpokenWorkout, _ file: StaticString = #file, line: UInt = #line) {
+    let got = SpokenWorkout(parsing: text)
+    check(got == expected, "Spoken \"\(text)\" → \(got), expected \(expected) (line \(line))")
+}
+expectSpoken("3 hiệp 6 rep, mỗi rep 30 giây, nghỉ giữa hiệp 10 giây",
+             SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30, restBetweenSets: 10))
+expectSpoken("3 hiệp 6 rep mỗi rep 30 giây nghỉ giữa hiệp 10 giây",
+             SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30, restBetweenSets: 10))
+expectSpoken("Thiết lập 3 hiệp, mỗi hiệp 6 rep, mỗi rep 30 giây, nghỉ giữa hiệp 10 giây và bắt đầu",
+             SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30, restBetweenSets: 10))
+expectSpoken("4 hiệp 8 rep, mỗi rep 20 giây, nghỉ giữa các rep 10 giây, nghỉ giữa hiệp 1 phút",
+             SpokenWorkout(sets: 4, repsPerSet: 8, secondsPerRep: 20, restBetweenSets: 60, restBetweenReps: 10))
+expectSpoken("5 hiệp 10 rep 45 giây nghỉ 15 giây",
+             SpokenWorkout(sets: 5, repsPerSet: 10, secondsPerRep: 45, restBetweenSets: 15))
+expectSpoken("2 hiệp, 6 rep 40 giây, nghỉ 10 giây giữa các rep, nghỉ giữa hiệp 1,5 phút, chuẩn bị 5 giây",
+             SpokenWorkout(sets: 2, repsPerSet: 6, secondsPerRep: 40, restBetweenSets: 90,
+                           restBetweenReps: 10, getReady: 5))
+expectSpoken("ba hiệp sáu rep, mỗi rep ba mươi giây", SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30))
+expectSpoken("hai hiệp mười rep, mỗi rep bốn mươi lăm giây, nghỉ giữa hiệp mười lăm giây",
+             SpokenWorkout(sets: 2, repsPerSet: 10, secondsPerRep: 45, restBetweenSets: 15))
+expectSpoken("2 sets of 5 reps, forty five seconds each", SpokenWorkout(sets: 2, repsPerSet: 5, secondsPerRep: 45))
+expectSpoken("3 hiệp, nghỉ sau mỗi hiệp 20 giây", SpokenWorkout(sets: 3, restBetweenSets: 20))
+expectSpoken("nghỉ sau hiệp 20 giây", SpokenWorkout(restBetweenSets: 20))
+expectSpoken("tập 8 vòng, mỗi vòng 20 giây, nghỉ 10 giây",
+             SpokenWorkout(sets: 8, secondsPerRep: 20, restBetweenSets: 10))
+expectSpoken("3 sets of 6 reps, 30 seconds each, 10 seconds rest between sets",
+             SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30, restBetweenSets: 10))
+expectSpoken("3 sets of 6 reps 30 seconds each 10 seconds rest between sets",
+             SpokenWorkout(sets: 3, repsPerSet: 6, secondsPerRep: 30, restBetweenSets: 10))
+expectSpoken("Start 4 rounds of 8 reps, work 20 seconds, rest 10 seconds between reps and 1 minute between rounds",
+             SpokenWorkout(sets: 4, repsPerSet: 8, secondsPerRep: 20, restBetweenSets: 60, restBetweenReps: 10))
+expectSpoken("three sets of ten reps, 30s on, 15s rest, 5 second countdown",
+             SpokenWorkout(sets: 3, repsPerSet: 10, secondsPerRep: 30, restBetweenSets: 15, getReady: 5))
+expectSpoken("6 reps of 30 seconds with a 10 second break between reps",
+             SpokenWorkout(repsPerSet: 6, secondsPerRep: 30, restBetweenReps: 10))
+expectSpoken("Start a workout", SpokenWorkout())
+expectSpoken("bắt đầu 30 cái", SpokenWorkout())
+check(SpokenWorkout(parsing: "Start a workout").isEmpty, "Nothing understood stays empty")
+
+// Áp vào cấu hình đã lưu: chỉ đổi phần được nói, tên ngược của app nằm ở đây.
+let spokenConfig = SpokenWorkout(parsing: "3 hiệp 6 rep, mỗi rep 30 giây, nghỉ giữa hiệp 10 giây").applied(to: WorkoutConfig())
+check(spokenConfig == WorkoutConfig(reps: 3, sets: 6, work: 30, restSet: 15, restRep: 10, prep: 10),
+      "Spoken sets are the app's outer reps; unspoken rest and prep keep saved values")
+check(spokenConfig.spokenSummary == "3 sets of 6 reps, 30s each, 15s rest between reps, 10s rest between sets, 10s to get ready. Total 13:15.",
+      "Siri summary uses spoken wording: \(spokenConfig.spokenSummary)")
+check(SpokenWorkout(sets: 0, repsPerSet: 500, secondsPerRep: 0).applied(to: WorkoutConfig()) == WorkoutConfig(reps: 1, sets: 99, work: 1),
+      "Out-of-range spoken values are clamped")
+check(SpokenWorkout(sets: 2, secondsPerRep: 40).merging(SpokenWorkout(sets: 5, getReady: 0))
+      == SpokenWorkout(sets: 5, secondsPerRep: 40, getReady: 0), "Explicit Siri values override parsed text")
+check(WorkoutConfig(reps: 1, sets: 1, work: 20, prep: 0).spokenSummary == "1 set of 1 rep, 20s each. Total 0:20.",
+      "Summary skips rests that never happen")
 print("Native workout tests passed")

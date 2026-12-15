@@ -1,0 +1,46 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Start intervals in ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu hiệp tập với ${applicationName}"
+          }
+        }
+      }
+    },
+    "Set up intervals in ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập hiệp tập với ${applicationName}"
+          }
+        }
+      }
+    },
+    "Start training in ${applicationName}": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu luyện tập với ${applicationName}"
+          }
+        }
+      }
+    },
+    "${applicationName} intervals": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} hiệp tập"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

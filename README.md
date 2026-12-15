@@ -39,6 +39,25 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
 - Lưu phiên native bằng Codable/UserDefaults và mốc Date; mở lại app khôi phục
   đúng pha và thời gian, kể cả khi không có tick nào trong thời gian ở nền.
 - Chạm Live Activity để mở app điều khiển. Các nút điều khiển hiện nằm trong app.
+- Siri/Phím tắt (`BamGio/StartWorkoutIntent.swift`): "Start intervals in Bam Gio" /
+  "Bắt đầu hiệp tập với Bấm Giờ" hỏi mô tả buổi tập (thiếu số nào hỏi tiếp số đó) ngay trong Siri, rồi mở app và bắt đầu; Siri AI
+  và app Phím tắt điền thẳng từng tham số. Câu nói gọi **hiệp/set là vòng ngoài**, rep là
+  đoạn tập (ngược tên trong `WorkoutConfig`); đọc câu và đổi tên nằm trong
+  `Shared/SpokenWorkout.swift`, có test. Phần không nói giữ cấu hình đã lưu; Siri đọc lại
+  cấu hình thực tế trước khi chạy. Đang có buổi tập thì không ghi đè. Câu gọi tránh
+  "workout"/"buổi tập"/"timer": Siri chuyển các câu đó cho Fitness/Đồng hồ của hệ thống.
+  Siri tiếng Anh gọi app là "Bam Gio" (`CFBundleSpokenName`, `INAlternativeAppNames`).
+- **Giới hạn Siri đã biết (thử trên iPhone 15/12/2026, Siri tiếng Anh):**
+  - Câu gọi App Shortcut ("Start intervals in Bam Gio"…) chưa dùng được: Siri tiếng
+    Anh không nhận ra tên "Bấm Giờ" nên chuyển câu sang Clock/Fitness. Cách đang dùng:
+    tạo phím tắt riêng trong app Phím tắt (+ → tìm "Bấm Giờ" → Start Intervals) rồi gọi
+    "Hey Siri, Start Intervals" theo tên phím tắt.
+  - Sau khi đọc câu mô tả, Siri thường vẫn hỏi lại từng tham số (số hiệp, số rep, số
+    giây): nhận dạng giọng nói làm sai/thiếu số trong câu dài nên `SpokenWorkout` không
+    đọc đủ. Gõ cùng câu đó trong app Phím tắt thì chạy thẳng không hỏi lại. Cần xem log
+    "Siri workout reply" (Console.app, bật Include Info Messages) để biết Siri nghe ra
+    chữ gì trước khi chỉnh bộ đọc câu.
+  - Bản tiếng Việt của câu gọi và Siri AI điền tham số trực tiếp chưa thử.
 
 Tuỳ chọn tiếng tích native được lưu riêng; cài đặt PWA không tự chuyển sang app native.
 
@@ -74,9 +93,12 @@ xcodebuild -project BamGio.xcodeproj -scheme BamGio \
   -destination 'generic/platform=iOS' -derivedDataPath /tmp/bamgio-native-build \
   CODE_SIGNING_ALLOWED=NO build
 xcrun swiftc -module-cache-path /tmp/bamgio-swift-cache \
-  Shared/Workout.swift Tests/main.swift -o /tmp/bamgio-native-tests
+  Shared/Workout.swift Shared/SpokenWorkout.swift Tests/main.swift -o /tmp/bamgio-native-tests
 /tmp/bamgio-native-tests
 ```
+
+Pipeline local (verify → bản thử → người dùng duyệt → bản chính): xem
+[docs/ci-local.md](docs/ci-local.md).
 
 ### UI test trên iPhone thật (BamGioUITests)
 
