@@ -47,6 +47,17 @@ Mã nguồn PWA được theo dõi tại [doquannnn/bam-gio-tap-luyen](https://g
   cấu hình thực tế trước khi chạy. Đang có buổi tập thì không ghi đè. Câu gọi tránh
   "workout"/"buổi tập"/"timer": Siri chuyển các câu đó cho Fitness/Đồng hồ của hệ thống.
   Siri tiếng Anh gọi app là "Bam Gio" (`CFBundleSpokenName`, `INAlternativeAppNames`).
+- **Giới hạn Siri đã biết (thử trên iPhone 15/12/2026, Siri tiếng Anh):**
+  - Câu gọi App Shortcut ("Start intervals in Bam Gio"…) chưa dùng được: Siri tiếng
+    Anh không nhận ra tên "Bấm Giờ" nên chuyển câu sang Clock/Fitness. Cách đang dùng:
+    tạo phím tắt riêng trong app Phím tắt (+ → tìm "Bấm Giờ" → Start Intervals) rồi gọi
+    "Hey Siri, Start Intervals" theo tên phím tắt.
+  - Sau khi đọc câu mô tả, Siri thường vẫn hỏi lại từng tham số (số hiệp, số rep, số
+    giây): nhận dạng giọng nói làm sai/thiếu số trong câu dài nên `SpokenWorkout` không
+    đọc đủ. Gõ cùng câu đó trong app Phím tắt thì chạy thẳng không hỏi lại. Cần xem log
+    "Siri workout reply" (Console.app, bật Include Info Messages) để biết Siri nghe ra
+    chữ gì trước khi chỉnh bộ đọc câu.
+  - Bản tiếng Việt của câu gọi và Siri AI điền tham số trực tiếp chưa thử.
 
 Tuỳ chọn tiếng tích native được lưu riêng; cài đặt PWA không tự chuyển sang app native.
 
