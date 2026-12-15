@@ -12,7 +12,7 @@ import AppIntents
 /// và Live Activity đáng tin nhất khi app ở trên cùng. Bản đầu mở app ngay
 /// (`.immediate`) thì trên iPhone thật Siri hỏi được nhưng câu trả lời không tới.
 struct StartWorkoutIntent: AppIntent {
-    static let title: LocalizedStringResource = "Start Workout"
+    static let title: LocalizedStringResource = "Start Intervals"
     static let description = IntentDescription(
         "Sets up the timer from what you say, then starts the workout right away.")
     static let supportedModes: IntentModes = .foreground(.deferred)
@@ -120,15 +120,19 @@ enum StartWorkoutError: Error, CustomLocalizedStringResourceConvertible {
 }
 
 /// Câu gọi Siri không cần cài đặt. Bản tiếng Việt nằm trong `AppShortcuts.xcstrings`.
+/// Không dùng "workout"/"buổi tập" hay "timer" trong câu gọi: Siri dành các từ đó cho
+/// miền tập luyện và đồng hồ của hệ thống. Bản đầu dùng "Start a workout in …" thì
+/// Siri chuyển thẳng sang app Fitness (log: "SiriKit Background Workout"), không gọi intent.
 struct BamGioShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartWorkoutIntent(),
                     phrases: [
-                        "Start a workout in \(.applicationName)",
-                        "Set up a workout in \(.applicationName)",
-                        "Start \(.applicationName)",
+                        "Start intervals in \(.applicationName)",
+                        "Set up intervals in \(.applicationName)",
+                        "Start training in \(.applicationName)",
+                        "\(.applicationName) intervals",
                     ],
-                    shortTitle: "Start Workout",
+                    shortTitle: "Start Intervals",
                     systemImageName: "timer")
     }
 }
